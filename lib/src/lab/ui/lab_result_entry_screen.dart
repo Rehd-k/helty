@@ -664,6 +664,7 @@ class _LabResultEntryScreenState extends ConsumerState<LabResultEntryScreen>
           .where((item) => item.id == widget.orderItemId)
           .toList();
       await sendLabResultsToPatient(
+        context: context,
         api: ref.read(labApiServiceProvider),
         patient: patient,
         entries: [
@@ -678,10 +679,13 @@ class _LabResultEntryScreenState extends ConsumerState<LabResultEntryScreen>
       if (!mounted) return;
       final channels = [
         if (choice.sendEmail) 'email',
-        if (choice.sendSms) 'phone',
+        if (choice.sendSms) 'WhatsApp',
       ].join(' and ');
       messenger?.showSnackBar(
-        SnackBar(content: Text('Results sent by $channels.')),
+        SnackBar(
+          content: Text('Results delivered via $channels.'),
+          backgroundColor: Theme.of(context).colorScheme.primary,
+        ),
       );
     } catch (e) {
       if (!mounted) return;

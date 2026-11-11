@@ -80,10 +80,11 @@ class HealthContentWritePayload {
   final bool? isPublished;
 
   Map<String, dynamic> toJson() => {
-    'title': title,
-    'body': body,
-    if (imageUrl != null && imageUrl!.trim().isNotEmpty)
-      'imageUrl': imageUrl!.trim(),
+    'title': title.trim(),
+    'body': body.trim(),
+    'imageUrl': (imageUrl == null || imageUrl!.trim().isEmpty)
+        ? null
+        : imageUrl!.trim(),
     if (publishedAt != null) 'publishedAt': publishedAt!.toUtc().toIso8601String(),
     if (expiresAt != null) 'expiresAt': expiresAt!.toUtc().toIso8601String(),
     if (isPublished != null) 'isPublished': isPublished,

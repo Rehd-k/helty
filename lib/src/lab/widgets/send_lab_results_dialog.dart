@@ -31,8 +31,9 @@ Future<SendLabResultsChoice?> showSendLabResultsToPatientDialog(
   );
 }
 
-/// Builds the same PDF used for printing and emails and/or texts it.
+/// Builds the same PDF used for printing, then dispatches with progress UI.
 Future<void> sendLabResultsToPatient({
+  required BuildContext context,
   required LabApiService api,
   required LabOrderPatient patient,
   required List<({LabOrder order, LabOrderItem item})> entries,
@@ -53,41 +54,98 @@ Future<void> sendLabResultsToPatient({
     throw StateError('No printable results to send.');
   }
 
-  String? pdfBase64;
-  if (sendEmail) {
+  final progress = ValueNotifier<String>(
+    sendSms ? '1/3: Compiling PDF…' : 'Compiling PDF…',
+  );
+  final progressDialog = showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      return PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: ValueListenableBuilder<String>(
+            valueListenable: progress,
+            builder: (context, label, _) {
+              return Row(
+                children: [
+                  const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+    },
+  );
+
+  try {
     final bytes = await buildLabPatientItemsPdf(
       patient: patient,
       entries: printable,
       format: PdfPageFormat.a4,
     );
     if (bytes.isEmpty) {
-      throw StateError('No printable results to email.');
+      throw StateError(
+        sendEmail
+            ? 'No printable results to email.'
+            : 'No printable results to send to phone.',
+      );
     }
-    pdfBase64 = base64Encode(bytes);
-  }
+    final pdfBase64 = base64Encode(bytes);
 
-  String? smsText;
-  if (sendSms) {
-    final name = patient.capitalizedDisplayName.trim().isNotEmpty
-        ? patient.capitalizedDisplayName.trim()
-        : patient.displayName.trim();
-    smsText = buildLabResultsSmsText(
-      orgName: OrgConfig.instance.name,
-      patientName: name,
-      entries: printable,
-    );
-  }
+    String? smsText;
+    if (sendSms) {
+      final name = patient.capitalizedDisplayName.trim().isNotEmpty
+          ? patient.capitalizedDisplayName.trim()
+          : patient.displayName.trim();
+      smsText = buildLabResultsSmsText(
+        orgName: OrgConfig.instance.name,
+        patientName: name,
+        entries: printable,
+      );
+      progress.value = '2/3: Uploading…';
+    } else {
+      progress.value = 'Sending email…';
+    }
 
-  try {
-    await api.sendResultsToPatient(
+    final status = await api.sendResultsToPatient(
       patientId: patient.id,
       sendEmail: sendEmail,
       sendSms: sendSms,
       pdfBase64: pdfBase64,
       smsText: smsText,
+      onProgress: (job) {
+        progress.value = job.progressLabel;
+      },
     );
+
+    if (status.isFailed) {
+      throw StateError(
+        status.error?.trim().isNotEmpty == true
+            ? status.error!
+            : 'Delivery failed.',
+      );
+    }
   } on DioException catch (e) {
     throw StateError(labSendErrorText(e));
+  } finally {
+    if (context.mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+    await progressDialog;
+    progress.dispose();
   }
 }
 
@@ -238,7 +296,7 @@ class _SendLabResultsDialogState extends State<_SendLabResultsDialog> {
                   ? (value) => setState(() => _phone = value ?? false)
                   : null,
               controlAffinity: ListTileControlAffinity.leading,
-              title: const Text('Phone'),
+              title: const Text('Phone (WhatsApp)'),
               subtitle: Text(hasPhone ? phone : 'No phone number on file'),
             ),
           ],

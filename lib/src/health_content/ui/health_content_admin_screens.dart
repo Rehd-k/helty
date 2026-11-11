@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:helty/src/core/responsive.dart';
 import 'package:helty/src/health_content/models/health_content_models.dart';
 import 'package:helty/src/health_content/services/health_content_service.dart';
+import 'package:helty/src/helper/clinical_image_picker.dart';
 import 'package:helty/src/helper/date.formatter.dart';
+import 'package:helty/src/services/api_service.dart';
 
 @RoutePage()
 class HealthCampaignsAdminScreen extends StatefulWidget {
@@ -82,7 +84,7 @@ class _HealthCampaignsAdminScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete campaign?'),
-        content: Text(item.title),
+        content: Text(_healthContentLabel(item.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -141,30 +143,14 @@ class _HealthCampaignsAdminScreenState
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, i) {
               final item = _items[i];
-              return ListTile(
-                title: Text(item.title),
-                subtitle: Text(
-                  [
-                    item.isPublished ? 'Published' : 'Draft',
-                    if (item.publishedAt != null)
-                      DateFormatter.shortDate(item.publishedAt!),
-                  ].join(' · '),
-                ),
-                trailing: Wrap(
-                  children: [
-                    IconButton(
-                      tooltip: 'Edit',
-                      onPressed: () => _openEditor(item),
-                      icon: const Icon(Icons.edit_outlined),
-                    ),
-                    IconButton(
-                      tooltip: 'Delete',
-                      onPressed: () => _delete(item),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                  ],
-                ),
-                onTap: () => _openEditor(item),
+              return _HealthContentAdminTile(
+                title: item.title,
+                imageUrl: item.imageUrl,
+                isPublished: item.isPublished,
+                publishedAt: item.publishedAt,
+                expiresAt: item.expiresAt,
+                onEdit: () => _openEditor(item),
+                onDelete: () => _delete(item),
               );
             },
           );
@@ -249,7 +235,7 @@ class _HealthNewsAdminScreenState extends State<HealthNewsAdminScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete news article?'),
-        content: Text(item.title),
+        content: Text(_healthContentLabel(item.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -308,30 +294,14 @@ class _HealthNewsAdminScreenState extends State<HealthNewsAdminScreen> {
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, i) {
               final item = _items[i];
-              return ListTile(
-                title: Text(item.title),
-                subtitle: Text(
-                  [
-                    item.isPublished ? 'Published' : 'Draft',
-                    if (item.publishedAt != null)
-                      DateFormatter.shortDate(item.publishedAt!),
-                  ].join(' · '),
-                ),
-                trailing: Wrap(
-                  children: [
-                    IconButton(
-                      tooltip: 'Edit',
-                      onPressed: () => _openEditor(item),
-                      icon: const Icon(Icons.edit_outlined),
-                    ),
-                    IconButton(
-                      tooltip: 'Delete',
-                      onPressed: () => _delete(item),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                  ],
-                ),
-                onTap: () => _openEditor(item),
+              return _HealthContentAdminTile(
+                title: item.title,
+                imageUrl: item.imageUrl,
+                isPublished: item.isPublished,
+                publishedAt: item.publishedAt,
+                expiresAt: item.expiresAt,
+                onEdit: () => _openEditor(item),
+                onDelete: () => _delete(item),
               );
             },
           );
@@ -367,12 +337,15 @@ class _HealthContentEditorDialog extends StatefulWidget {
 
 class _HealthContentEditorDialogState
     extends State<_HealthContentEditorDialog> {
+  final _service = HealthContentService();
   late final TextEditingController _titleCtrl;
   late final TextEditingController _bodyCtrl;
   late final TextEditingController _imageCtrl;
   late bool _published;
   DateTime? _publishedAt;
   DateTime? _expiresAt;
+  bool _uploading = false;
+  String? _error;
 
   @override
   void initState() {
@@ -413,41 +386,156 @@ class _HealthContentEditorDialogState
     });
   }
 
+  Future<void> _uploadImage() async {
+    final picked = await pickClinicalImage();
+    if (picked == null || !mounted) return;
+    setState(() {
+      _uploading = true;
+      _error = null;
+    });
+    try {
+      final url = await _service.uploadImage(picked);
+      if (!mounted) return;
+      _imageCtrl.text = url;
+      setState(() => _uploading = false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _uploading = false;
+        _error = 'Image upload failed. Use a JPG, PNG, WebP, or GIF.';
+      });
+    }
+  }
+
+  void _save() {
+    final title = _titleCtrl.text.trim();
+    final body = _bodyCtrl.text.trim();
+    final image = _imageCtrl.text.trim();
+    if (title.isEmpty && body.isEmpty && image.isEmpty) {
+      setState(() {
+        _error = 'Add an image, a title, or a body.';
+      });
+      return;
+    }
+    if (image.isNotEmpty && !_isUsableImageRef(image)) {
+      setState(() {
+        _error = 'Upload an image or paste a full http(s) URL.';
+      });
+      return;
+    }
+    Navigator.pop(
+      context,
+      HealthContentWritePayload(
+        title: title,
+        body: body,
+        imageUrl: image.isEmpty ? null : image,
+        publishedAt: _publishedAt,
+        expiresAt: _expiresAt,
+        isPublished: _published,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final previewUrl = resolveStaffMediaUrl(_imageCtrl.text);
+    final width = MediaQuery.sizeOf(context).width;
     return AlertDialog(
       title: Text(widget.title),
       content: SizedBox(
-        width: 480,
+        width: width > 640 ? 520 : width - 80,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(
+                'An infographic can stand alone. Title and body are optional when you add an image.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              if (previewUrl != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: ColoredBox(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    child: AspectRatio(
+                      aspectRatio: 4 / 3,
+                      child: Image.network(
+                        previewUrl,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Center(
+                          child: Text('Could not preview this image'),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _uploading ? null : _uploadImage,
+                      icon: _uploading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.upload_outlined),
+                      label: Text(_uploading ? 'Uploading…' : 'Upload image'),
+                    ),
+                  ),
+                  if (_imageCtrl.text.trim().isNotEmpty)
+                    IconButton(
+                      tooltip: 'Remove image',
+                      onPressed: _uploading
+                          ? null
+                          : () {
+                              _imageCtrl.clear();
+                              setState(() => _error = null);
+                            },
+                      icon: const Icon(Icons.close),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _imageCtrl,
+                onChanged: (_) => setState(() => _error = null),
+                decoration: const InputDecoration(
+                  labelText: 'Or paste an image URL',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
               TextField(
                 controller: _titleCtrl,
                 decoration: const InputDecoration(
-                  labelText: 'Title',
+                  labelText: 'Title (optional)',
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _bodyCtrl,
-                minLines: 4,
+                minLines: 3,
                 maxLines: 8,
                 decoration: const InputDecoration(
-                  labelText: 'Body',
+                  labelText: 'Body (optional)',
+                  alignLabelWithHint: true,
                   border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _imageCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Image URL (optional)',
-                  border: OutlineInputBorder(),
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
-              ),
+              ],
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Published'),
@@ -482,31 +570,113 @@ class _HealthContentEditorDialogState
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _uploading ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: () {
-            final title = _titleCtrl.text.trim();
-            final body = _bodyCtrl.text.trim();
-            if (title.isEmpty || body.isEmpty) return;
-            Navigator.pop(
-              context,
-              HealthContentWritePayload(
-                title: title,
-                body: body,
-                imageUrl: _imageCtrl.text.trim().isEmpty
-                    ? null
-                    : _imageCtrl.text.trim(),
-                publishedAt: _publishedAt,
-                expiresAt: _expiresAt,
-                isPublished: _published,
-              ),
-            );
-          },
+          onPressed: _uploading ? null : _save,
           child: const Text('Save'),
         ),
       ],
+    );
+  }
+}
+
+String _healthContentLabel(String title) {
+  final trimmed = title.trim();
+  return trimmed.isEmpty ? 'Infographic' : trimmed;
+}
+
+bool _isUsableImageRef(String value) {
+  if (value.startsWith('/uploads/health-content/')) return true;
+  final uri = Uri.tryParse(value);
+  return uri != null &&
+      (uri.isScheme('http') || uri.isScheme('https')) &&
+      uri.host.isNotEmpty;
+}
+
+String? resolveStaffMediaUrl(String? url) {
+  if (url == null) return null;
+  final trimmed = url.trim();
+  if (trimmed.isEmpty) return null;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  final base = ApiService().apiBaseUrl.replaceAll(RegExp(r'/+$'), '');
+  if (base.isEmpty) return trimmed;
+  if (trimmed.startsWith('/')) return '$base$trimmed';
+  return '$base/$trimmed';
+}
+
+class _HealthContentAdminTile extends StatelessWidget {
+  const _HealthContentAdminTile({
+    required this.title,
+    required this.imageUrl,
+    required this.isPublished,
+    required this.publishedAt,
+    required this.expiresAt,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final String title;
+  final String? imageUrl;
+  final bool isPublished;
+  final DateTime? publishedAt;
+  final DateTime? expiresAt;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = resolveStaffMediaUrl(imageUrl);
+    final expired = expiresAt != null && !expiresAt!.isAfter(DateTime.now());
+    final theme = Theme.of(context);
+    return ListTile(
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: preview == null
+              ? ColoredBox(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  child: const Icon(Icons.article_outlined),
+                )
+              : Image.network(
+                  preview,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => ColoredBox(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    child: const Icon(Icons.broken_image_outlined),
+                  ),
+                ),
+        ),
+      ),
+      title: Text(_healthContentLabel(title)),
+      subtitle: Text(
+        [
+          isPublished ? 'Published' : 'Draft',
+          if (expired) 'Expired',
+          if (title.trim().isEmpty) 'Image only',
+          if (publishedAt != null) DateFormatter.shortDate(publishedAt!),
+        ].join(' · '),
+      ),
+      trailing: Wrap(
+        children: [
+          IconButton(
+            tooltip: 'Edit',
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined),
+          ),
+          IconButton(
+            tooltip: 'Delete',
+            onPressed: onDelete,
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
+      onTap: onEdit,
     );
   }
 }

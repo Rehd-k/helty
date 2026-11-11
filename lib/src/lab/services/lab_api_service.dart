@@ -313,14 +313,15 @@ class LabApiService {
     return LabOrder.fromJson(data);
   }
 
-  Future<void> sendResultsToPatient({
+  /// Starts async delivery and returns the progress [jobId].
+  Future<String> startSendResultsToPatient({
     required String patientId,
     required bool sendEmail,
     required bool sendSms,
     String? pdfBase64,
     String? smsText,
   }) async {
-    await _dio.post(
+    final response = await _dio.post<Map<String, dynamic>>(
       '$_prefix/orders/send-to-patient',
       data: {
         'patientId': patientId,
@@ -329,6 +330,57 @@ class LabApiService {
         'pdfBase64': ?pdfBase64,
         'smsText': ?smsText,
       },
+    );
+    final jobId = response.data?['jobId']?.toString().trim() ?? '';
+    if (jobId.isEmpty) {
+      throw StateError('Send job did not return a jobId.');
+    }
+    return jobId;
+  }
+
+  Future<LabSendJobStatus> getSendResultsJob(String jobId) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '$_prefix/orders/send-jobs/$jobId',
+    );
+    final data = response.data;
+    if (data == null) {
+      throw StateError('Send job status returned no data.');
+    }
+    return LabSendJobStatus.fromJson(data);
+  }
+
+  /// Starts delivery and polls until SENT or FAILED.
+  Future<LabSendJobStatus> sendResultsToPatient({
+    required String patientId,
+    required bool sendEmail,
+    required bool sendSms,
+    String? pdfBase64,
+    String? smsText,
+    void Function(LabSendJobStatus status)? onProgress,
+  }) async {
+    final jobId = await startSendResultsToPatient(
+      patientId: patientId,
+      sendEmail: sendEmail,
+      sendSms: sendSms,
+      pdfBase64: pdfBase64,
+      smsText: smsText,
+    );
+
+    LabSendJobStatus? last;
+    for (var attempt = 0; attempt < 120; attempt++) {
+      await Future<void>.delayed(
+        attempt == 0 ? Duration.zero : const Duration(milliseconds: 400),
+      );
+      last = await getSendResultsJob(jobId);
+      onProgress?.call(last);
+      if (last.stage == 'SENT' || last.stage == 'FAILED') {
+        return last;
+      }
+    }
+    throw StateError(
+      last?.error?.trim().isNotEmpty == true
+          ? last!.error!
+          : 'Timed out waiting for WhatsApp / email delivery.',
     );
   }
 
@@ -843,4 +895,58 @@ class LabAstResultOptionsResponse {
         skip: (json['skip'] as num?)?.toInt(),
         take: (json['take'] as num?)?.toInt(),
       );
+}
+
+/// Progress payload from GET /lab/orders/send-jobs/:jobId.
+class LabSendJobStatus {
+  const LabSendJobStatus({
+    required this.jobId,
+    required this.stage,
+    required this.message,
+    this.step,
+    this.totalSteps,
+    this.error,
+  });
+
+  final String jobId;
+  final String stage;
+  final String message;
+  final int? step;
+  final int? totalSteps;
+  final String? error;
+
+  bool get isTerminal => stage == 'SENT' || stage == 'FAILED';
+  bool get isFailed => stage == 'FAILED';
+  bool get isSent => stage == 'SENT';
+
+  factory LabSendJobStatus.fromJson(Map<String, dynamic> json) =>
+      LabSendJobStatus(
+        jobId: json['jobId']?.toString() ?? '',
+        stage: json['stage']?.toString() ?? '',
+        message: json['message']?.toString() ?? '',
+        step: (json['step'] as num?)?.toInt(),
+        totalSteps: (json['totalSteps'] as num?)?.toInt(),
+        error: json['error']?.toString(),
+      );
+
+  /// Human label for the progress dialog (e.g. "1/3: Compiling PDF...").
+  String get progressLabel {
+    if (stage == 'FAILED') {
+      final detail = error?.trim();
+      return detail == null || detail.isEmpty
+          ? 'Delivery failed'
+          : 'Delivery failed: $detail';
+    }
+    if (stage == 'SENT') return 'Delivered successfully';
+    final stepLabel = switch (stage) {
+      'GENERATING_PDF' || 'QUEUED' => 'Compiling PDF…',
+      'UPLOADING_FILE' || 'SENDING_EMAIL' => 'Uploading…',
+      'SENDING_WHATSAPP' => 'Delivering to WhatsApp…',
+      _ => message,
+    };
+    if (step != null && totalSteps != null && totalSteps! > 0) {
+      return '$step/$totalSteps: $stepLabel';
+    }
+    return stepLabel;
+  }
 }

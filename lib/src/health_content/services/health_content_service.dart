@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:helty/src/health_content/models/health_content_models.dart';
+import 'package:helty/src/helper/clinical_image_picker.dart';
 import 'package:helty/src/services/api_service.dart';
 
 class HealthContentService {
@@ -62,6 +63,19 @@ class HealthContentService {
 
   Future<void> deleteCampaign(String id) async {
     await _dio.delete('/health-content/campaigns/$id');
+  }
+
+  Future<String> uploadImage(PickedClinicalImage image) async {
+    final resp = await _dio.post(
+      '/health-content/images',
+      data: FormData.fromMap({'file': await image.toMultipartFile()}),
+    );
+    final data = resp.data;
+    final url = data is Map ? data['imageUrl']?.toString().trim() : null;
+    if (url == null || url.isEmpty) {
+      throw StateError('Upload did not return an image URL');
+    }
+    return url;
   }
 
   Future<List<HealthNewsArticle>> listNews({
