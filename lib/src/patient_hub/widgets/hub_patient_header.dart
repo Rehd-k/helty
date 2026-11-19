@@ -13,10 +13,12 @@ class HubPatientHeader extends StatelessWidget {
     super.key,
     required this.patient,
     this.fullProfile,
+    this.heroTag,
   });
 
   final ChartPatientSummary patient;
   final Patient? fullProfile;
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +45,7 @@ class HubPatientHeader extends StatelessWidget {
                 backgroundColor: PatientHubMetrics.iconPurple,
                 foregroundColor: Colors.white,
                 fontWeight: FontWeight.w800,
+                heroTag: heroTag,
               ),
               const SizedBox(width: 10),
               Expanded(

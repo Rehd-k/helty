@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/src/doctor/walk_in/walk_in_queue_metrics.dart';
 import 'package:helty/src/doctor/walk_in/widgets/walk_in_filter_bar.dart';
 import 'package:helty/src/doctor/walk_in/widgets/walk_in_kpi_strip.dart';
@@ -663,11 +664,11 @@ class _DoctorWalkInQueueScreenState
           final mainColumn = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              header,
+              HeltyEntrance(child: header),
               const SizedBox(height: 10),
-              kpis,
+              HeltyEntrance(index: 1, child: kpis),
               const SizedBox(height: 10),
-              filters,
+              HeltyEntrance(index: 2, child: filters),
               const SizedBox(height: 10),
               Expanded(child: _queuePanel(useCards: useCards)),
             ],

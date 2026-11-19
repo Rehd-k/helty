@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app_router.gr.dart';
+import '../../motion/motion.dart';
 import '../../app/product_definition.dart';
 import '../../app/product_environment.dart';
 import '../../core/responsive.dart';
@@ -435,7 +436,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(28, 28, 28, 32),
-            child: Column(
+            child: HeltyEntrance(
+              child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _brandLogo(
@@ -475,6 +477,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 16),
                 const _ModuleTiles(compact: false),
               ],
+            ),
             ),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/app_router.gr.dart';
 
 import '../product_module_guard.dart';
@@ -142,6 +143,7 @@ List<AutoRoute> hospitalOnlyRoutes({bool initialCmd = true}) => [
   ),
   AutoRoute(
     page: InpatientPatientViewRoute.page,
+    type: HeltyRouteTypes.sharedAxisX,
     guards: const [ProductModuleGuard()],
     children: [
       AutoRoute(page: InpatientOverviewRoute.page, initial: true),
@@ -200,7 +202,11 @@ List<AutoRoute> hospitalOnlyRoutes({bool initialCmd = true}) => [
     page: EdRegistrationRoute.page,
     guards: const [ProductModuleGuard()],
   ),
-  AutoRoute(page: EdTriageRoute.page, guards: const [ProductModuleGuard()]),
+  AutoRoute(
+    page: EdTriageRoute.page,
+    type: HeltyRouteTypes.sharedAxisX,
+    guards: const [ProductModuleGuard()],
+  ),
   AutoRoute(page: WardRoundsRoute.page, guards: const [ProductModuleGuard()]),
   AutoRoute(
     page: DoctorPendingLabsRoute.page,
@@ -248,6 +254,7 @@ List<AutoRoute> hospitalOnlyRoutes({bool initialCmd = true}) => [
   ),
   AutoRoute(
     page: DoctorCompletedEncounterViewRoute.page,
+    type: HeltyRouteTypes.sharedAxisX,
     guards: const [ProductModuleGuard()],
     children: [
       AutoRoute(page: CompletedEncounterSummaryTab.page, initial: true),
@@ -265,6 +272,7 @@ List<AutoRoute> hospitalOnlyRoutes({bool initialCmd = true}) => [
   ),
   AutoRoute(
     page: DoctorEncounterViewRoute.page,
+    type: HeltyRouteTypes.sharedAxisX,
     guards: const [ProductModuleGuard()],
     children: [
       AutoRoute(page: DoctorEncounterChartTab.page, initial: true),

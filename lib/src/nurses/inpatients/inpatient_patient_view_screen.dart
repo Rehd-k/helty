@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/core/responsive.dart';
@@ -225,6 +226,9 @@ class _InpatientPatientViewScreenState
       readOnly: widget.readOnly,
       onSelectTab: _selectUiTab,
       child: AutoTabsRouter(
+        duration: HeltyMotion.reduce(context) ? Duration.zero : HeltyMotion.small,
+        curve: HeltyMotion.sharedAxis,
+        transitionBuilder: heltyTabFade,
         routes: [
           InpatientOverviewRoute(),
           InpatientVitalsRoute(
@@ -1096,6 +1100,7 @@ class _InpatientPatientViewScreenState
       children: [
         _buildDischargeClearanceBanner(admission),
         PatientHeaderCard(
+          heroTag: HeltyMotion.patientTag(patient.id),
           patientName: name,
           ageGender: ageGender,
           hospitalNumber: hospitalNumber,

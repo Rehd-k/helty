@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/src/core/widgets/patient_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
@@ -168,7 +169,7 @@ class _RadiologyWorklistScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Radiology worklist'),
+        title: const HeltyEntrance(child: Text('Radiology worklist')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -339,7 +340,7 @@ class _RadiologyWorklistScreenState
           ),
           Expanded(
             child: _loading && _orders.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const HeltySkeleton.list()
                 : _filteredOrders.isEmpty
                 ? Center(
                     child: Column(
@@ -367,7 +368,8 @@ class _RadiologyWorklistScreenState
                       _skip = 0;
                       await _load();
                     },
-                    child: ListView.builder(
+                    child: HeltyEntranceScope(
+                      child: ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: _filteredOrders.length + 1,
                       itemBuilder: (context, index) {
@@ -388,13 +390,17 @@ class _RadiologyWorklistScreenState
                           );
                         }
                         final order = _filteredOrders[index];
-                        return _OrderCard(
-                          order: order,
-                          onTap: () => context.router.push(
-                            RadiologyRequestDetailRoute(requestId: order.id),
+                        return HeltyEntrance(
+                          index: index,
+                          child: _OrderCard(
+                            order: order,
+                            onTap: () => context.router.push(
+                              RadiologyRequestDetailRoute(requestId: order.id),
+                            ),
                           ),
                         );
                       },
+                      ),
                     ),
                   ),
           ),

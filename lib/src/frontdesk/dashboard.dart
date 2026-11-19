@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../app_router.gr.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/src/widgets/helty_slide_panel.dart';
 import '../app/product_definition.dart';
 import '../app/product_environment.dart';
@@ -666,15 +667,19 @@ class _FrontDeskDashboardState extends ConsumerState<FrontDeskDashboardScreen> {
             first: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                HeltyEntrance(
+                  child: Text(
                   'Welcome back, $welcome. Here is the overview for today.',
                   style: TextStyle(
                     color: colorScheme.onSurface.withValues(alpha: 0.6),
                     fontSize: 13,
                   ),
                 ),
+                ),
                 SizedBox(height: bp.isMobile ? 16 : 24),
-                ResponsiveWrapGrid(
+                HeltyEntrance(
+                  index: 1,
+                  child: ResponsiveWrapGrid(
                   mobileColumns: 1,
                   tabletColumns: 2,
                   desktopColumns: 3,
@@ -737,6 +742,7 @@ class _FrontDeskDashboardState extends ConsumerState<FrontDeskDashboardScreen> {
                           context.router.push(const TodayPatientsRoute()),
                     ),
                   ],
+                ),
                 ),
                 if (_summaryError != null) ...[
                   const SizedBox(height: 8),
@@ -861,8 +867,8 @@ class _FrontDeskDashboardState extends ConsumerState<FrontDeskDashboardScreen> {
                         ),
                         if (_loadingQueue && _queue.isEmpty)
                           const Padding(
-                            padding: EdgeInsets.all(32),
-                            child: Center(child: CircularProgressIndicator()),
+                            padding: EdgeInsets.all(8),
+                            child: HeltySkeleton.rows(),
                           )
                         else if (_queue.isEmpty)
                           Padding(

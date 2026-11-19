@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:helty/src/motion/motion.dart';
 
 import '../../../core/widgets/patient_avatar.dart';
 import '../../../helper/date.formatter.dart';
@@ -404,7 +405,7 @@ class CompletedEncountersTable extends StatelessWidget {
             headerRow(),
             Expanded(
               child: loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const HeltySkeleton.rows()
                   : encounters.isEmpty
                   ? Center(
                       child: Padding(

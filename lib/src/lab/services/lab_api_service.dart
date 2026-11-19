@@ -313,9 +313,25 @@ class LabApiService {
     return LabOrder.fromJson(data);
   }
 
+  /// Returns true when a stored PDF already exists for these current results.
+  Future<bool> hasCachedLabReport({
+    required String patientId,
+    required List<String> orderItemIds,
+  }) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '$_prefix/orders/report-cache',
+      queryParameters: {
+        'patientId': patientId,
+        'orderItemIds': orderItemIds.join(','),
+      },
+    );
+    return response.data?['hit'] == true;
+  }
+
   /// Starts async delivery and returns the progress [jobId].
   Future<String> startSendResultsToPatient({
     required String patientId,
+    required List<String> orderItemIds,
     required bool sendEmail,
     required bool sendSms,
     String? pdfBase64,
@@ -325,6 +341,7 @@ class LabApiService {
       '$_prefix/orders/send-to-patient',
       data: {
         'patientId': patientId,
+        'orderItemIds': orderItemIds,
         'sendEmail': sendEmail,
         'sendSms': sendSms,
         'pdfBase64': ?pdfBase64,
@@ -352,6 +369,7 @@ class LabApiService {
   /// Starts delivery and polls until SENT or FAILED.
   Future<LabSendJobStatus> sendResultsToPatient({
     required String patientId,
+    required List<String> orderItemIds,
     required bool sendEmail,
     required bool sendSms,
     String? pdfBase64,
@@ -360,6 +378,7 @@ class LabApiService {
   }) async {
     final jobId = await startSendResultsToPatient(
       patientId: patientId,
+      orderItemIds: orderItemIds,
       sendEmail: sendEmail,
       sendSms: sendSms,
       pdfBase64: pdfBase64,
@@ -940,6 +959,7 @@ class LabSendJobStatus {
     if (stage == 'SENT') return 'Delivered successfully';
     final stepLabel = switch (stage) {
       'GENERATING_PDF' || 'QUEUED' => 'Compiling PDF…',
+      'REUSING_CACHED_PDF' => 'Using saved report…',
       'UPLOADING_FILE' || 'SENDING_EMAIL' => 'Uploading…',
       'SENDING_WHATSAPP' => 'Delivering to WhatsApp…',
       _ => message,

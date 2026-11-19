@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:helty/src/motion/motion.dart';
 
 import '../../../helper/date.formatter.dart';
 import '../../../models/encounter_model.dart';
@@ -158,7 +159,7 @@ class CompletedEncounterCardList extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const HeltySkeleton.list();
     }
     if (encounters.isEmpty) {
       return Center(

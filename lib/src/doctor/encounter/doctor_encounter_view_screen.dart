@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/responsive.dart';
@@ -502,6 +503,9 @@ class _DoctorEncounterViewScreenState
         : enc?.doctorId;
 
     return AutoTabsRouter(
+      duration: HeltyMotion.reduce(context) ? Duration.zero : HeltyMotion.small,
+      curve: HeltyMotion.sharedAxis,
+      transitionBuilder: heltyTabFade,
       routes: _encounterTabRoutes,
       builder: (context, child) {
         final tabsRouter = AutoTabsRouter.of(context);
@@ -1156,6 +1160,7 @@ class _DoctorEncounterViewScreenState
       avatarUrl: patient?.avatarUrl,
       firstName: patient?.firstName,
       surname: patient?.surname,
+      heroTag: HeltyMotion.patientTag(widget.patientId),
     );
   }
 

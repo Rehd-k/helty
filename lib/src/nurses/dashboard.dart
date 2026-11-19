@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/src/widgets/helty_slide_panel.dart';
 import 'package:helty/src/widgets/helty_surface.dart';
 
@@ -168,7 +169,7 @@ class _NursesDashboardScreenState extends ConsumerState<NursesDashboardScreen> {
           if (_loading && _data == null) {
             return _StatusScaffold(
               compact: compact,
-              child: const Center(child: CircularProgressIndicator()),
+              child: const HeltySkeleton.dashboard(),
             );
           }
 
@@ -455,16 +456,21 @@ class _DashboardBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (loading) const LinearProgressIndicator(minHeight: 2),
-        NursesDashboardHeader(
-          compact: compact,
-          header: data.base.header,
-          unitLine: unitLine,
+        HeltyEntrance(
+          child: NursesDashboardHeader(
+            compact: compact,
+            header: data.base.header,
+            unitLine: unitLine,
+          ),
         ),
         const SizedBox(height: 10),
         if (_showKpis) ...[
-          NurseDashboardKpiStrip(
-            items: NurseDashboardMetrics.kpiItemsFor(data),
-            useSnapStrip: useSnapKpis,
+          HeltyEntrance(
+            index: 1,
+            child: NurseDashboardKpiStrip(
+              items: NurseDashboardMetrics.kpiItemsFor(data),
+              useSnapStrip: useSnapKpis,
+            ),
           ),
           const SizedBox(height: 10),
         ],

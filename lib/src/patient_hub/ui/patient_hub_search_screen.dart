@@ -2,6 +2,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/motion/motion.dart';
 
 import '../../../app_router.gr.dart';
 import '../../enlist_services/select.user.dart';
@@ -113,7 +114,9 @@ class PatientHubSearchScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SelectedPatientCard(),
+                  SelectedPatientCard(
+                    heroTag: HeltyMotion.patientTag(selectedPatient.id),
+                  ),
                   const SizedBox(height: 12),
                   Material(
                     color: Colors.transparent,
@@ -161,10 +164,12 @@ class PatientHubSearchScreen extends ConsumerWidget {
             );
           }
 
-          final header = HubPageHeader(
+          final header = HeltyEntrance(
+            child: HubPageHeader(
             title: 'Patient Hub',
             subtitle: 'Search and open a longitudinal chart.',
             compact: compact,
+            ),
           );
 
           if (bp.isMobile) {
@@ -176,7 +181,7 @@ class PatientHubSearchScreen extends ConsumerWidget {
                 Expanded(child: buildSelectUser()),
                 if (selectedPatient != null) ...[
                   const SizedBox(height: 10),
-                  buildActionPanel(),
+                  HeltyEntrance(index: 1, child: buildActionPanel()),
                 ],
               ],
             );
@@ -194,7 +199,7 @@ class PatientHubSearchScreen extends ConsumerWidget {
                   secondFlex: 1,
                   gap: 12,
                   first: buildSelectUser(),
-                  second: buildActionPanel(),
+                  second: HeltyEntrance(index: 1, child: buildActionPanel()),
                 ),
               ),
             ],

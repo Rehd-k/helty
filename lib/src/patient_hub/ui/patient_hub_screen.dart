@@ -1,5 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/core/responsive.dart';
 
@@ -73,6 +74,11 @@ class _PatientHubScreenState extends ConsumerState<PatientHubScreen> {
         ),
         data: (header) {
           return AutoTabsRouter(
+            duration: HeltyMotion.reduce(context)
+                ? Duration.zero
+                : HeltyMotion.small,
+            curve: HeltyMotion.sharedAxis,
+            transitionBuilder: heltyTabFade,
             builder: (context, child) {
               final tabsRouter = AutoTabsRouter.of(context);
               final patient = profileAsync.asData?.value;
@@ -149,6 +155,7 @@ class _PatientHubScreenState extends ConsumerState<PatientHubScreen> {
                     final identity = HubPatientHeader(
                       patient: header.patient,
                       fullProfile: patient,
+                      heroTag: HeltyMotion.patientTag(widget.patientUuid),
                     );
 
                     final filters = HubDateRangeBar(

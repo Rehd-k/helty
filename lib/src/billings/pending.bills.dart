@@ -9,6 +9,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
 
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/motion/motion.dart';
 import '../helper/date.formatter.dart';
 import '../models/invoice.dart';
 import '../models/invoice_billing_models.dart';
@@ -428,7 +429,8 @@ class PendingBillsState extends ConsumerState<PendingBillsScreen> {
           return Column(
             children: [
               if (!showMobileDetail)
-                PatientsFilterWidget(
+                HeltyEntrance(
+                  child: PatientsFilterWidget(
                   searchCategories: const [
                     {'name': 'patientId', 'value': 'Patient ID'},
                     {'name': 'services', 'value': 'Services'},
@@ -437,6 +439,7 @@ class PendingBillsState extends ConsumerState<PendingBillsScreen> {
                   onFilterChanged: _onInvoiceFilterChanged,
                   doRefresh: _loadInvoices,
                   dateFilter: true,
+                ),
                 ),
               Expanded(
                 child: _pendingBillsBody(context, bp, auth, currentStaffId),
@@ -519,12 +522,7 @@ class PendingBillsState extends ConsumerState<PendingBillsScreen> {
     return Builder(
       builder: (context) {
         if (_isLoading) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: CircularProgressIndicator(),
-            ),
-          );
+          return const HeltySkeleton.list();
         }
 
         if (_error != null) {
@@ -968,7 +966,9 @@ Future<void> openCustomModal(
     barrierDismissible: true,
     barrierLabel: 'Dismiss',
     barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: HeltyMotion.reduce(context)
+        ? Duration.zero
+        : HeltyMotion.small,
     pageBuilder: (context, animation, secondaryAnimation) {
       return AnimatedBuilder(
         animation: animation,
@@ -1012,16 +1012,7 @@ Future<void> openCustomModal(
       );
     },
     transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return FadeTransition(
-        opacity: animation,
-        child: ScaleTransition(
-          scale: Tween(
-            begin: 0.95,
-            end: 1.0,
-          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
-          child: child,
-        ),
-      );
+      return HeltyDialogScale(animation: animation, child: child);
     },
   );
 }

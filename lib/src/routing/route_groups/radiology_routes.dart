@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/app_router.gr.dart';
 
 import '../product_module_guard.dart';
@@ -24,6 +25,7 @@ List<AutoRoute> radiologyRoutes({bool initial = false}) => [
   ),
   AutoRoute(
     page: RadiologyRequestDetailRoute.page,
+    type: HeltyRouteTypes.sharedAxisX,
     guards: const [ProductModuleGuard()],
   ),
   AutoRoute(

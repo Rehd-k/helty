@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/src/models/encounter_model.dart';
 import 'package:helty/src/paitients/patient_model.dart';
 import 'package:helty/src/paitients/patient_service.dart';
@@ -86,11 +87,13 @@ class _DoctorOutpatientListScreenState
       builder: (context, bp) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'My Appointments',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: colorScheme.onSurface,
+          HeltyEntrance(
+            child: Text(
+              'My Appointments',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -150,7 +153,7 @@ class _DoctorOutpatientListScreenState
     ColorScheme colorScheme,
   ) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const HeltySkeleton.list();
     }
     if (_error != null) {
       return Center(

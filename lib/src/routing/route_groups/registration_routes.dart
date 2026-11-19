@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/app_router.gr.dart';
 
 import '../../app/product_definition.dart';
@@ -67,6 +68,7 @@ List<AutoRoute> registrationRoutes({
     ),
     AutoRoute(
       page: PatientFormRoute.page,
+      type: HeltyRouteTypes.sharedAxisX,
       guards: const [ProductModuleGuard()],
     ),
     AutoRoute(
@@ -75,6 +77,7 @@ List<AutoRoute> registrationRoutes({
     ),
     AutoRoute(
       page: PatientChartRoute.page,
+      type: HeltyRouteTypes.sharedAxisX,
       guards: const [ProductModuleGuard()],
     ),
     AutoRoute(
@@ -83,6 +86,7 @@ List<AutoRoute> registrationRoutes({
     ),
     AutoRoute(
       page: PatientHubRoute.page,
+      type: HeltyRouteTypes.sharedAxisX,
       guards: const [ProductModuleGuard()],
       children: hubChildren,
     ),

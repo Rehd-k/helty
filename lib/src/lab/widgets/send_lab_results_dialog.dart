@@ -54,9 +54,16 @@ Future<void> sendLabResultsToPatient({
     throw StateError('No printable results to send.');
   }
 
-  final progress = ValueNotifier<String>(
-    sendSms ? '1/3: Compiling PDF…' : 'Compiling PDF…',
-  );
+  final orderItemIds = printable
+      .map((entry) => entry.item.id.trim())
+      .where((id) => id.isNotEmpty)
+      .toSet()
+      .toList();
+  if (orderItemIds.isEmpty) {
+    throw StateError('No printable results to send.');
+  }
+
+  final progress = ValueNotifier<String>('Checking for saved report…');
   final progressDialog = showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -91,19 +98,34 @@ Future<void> sendLabResultsToPatient({
   );
 
   try {
-    final bytes = await buildLabPatientItemsPdf(
-      patient: patient,
-      entries: printable,
-      format: PdfPageFormat.a4,
+    final cacheHit = await api.hasCachedLabReport(
+      patientId: patient.id,
+      orderItemIds: orderItemIds,
     );
-    if (bytes.isEmpty) {
-      throw StateError(
-        sendEmail
-            ? 'No printable results to email.'
-            : 'No printable results to send to phone.',
+
+    String? pdfBase64;
+    if (cacheHit) {
+      progress.value = sendSms
+          ? '1/2: Using saved report…'
+          : 'Using saved report…';
+    } else {
+      progress.value =
+          sendSms ? '1/3: Compiling PDF…' : 'Compiling PDF…';
+      final bytes = await buildLabPatientItemsPdf(
+        patient: patient,
+        entries: printable,
+        format: PdfPageFormat.a4,
       );
+      if (bytes.isEmpty) {
+        throw StateError(
+          sendEmail
+              ? 'No printable results to email.'
+              : 'No printable results to send to phone.',
+        );
+      }
+      pdfBase64 = base64Encode(bytes);
+      progress.value = sendSms ? '2/3: Uploading…' : 'Uploading…';
     }
-    final pdfBase64 = base64Encode(bytes);
 
     String? smsText;
     if (sendSms) {
@@ -115,13 +137,11 @@ Future<void> sendLabResultsToPatient({
         patientName: name,
         entries: printable,
       );
-      progress.value = '2/3: Uploading…';
-    } else {
-      progress.value = 'Sending email…';
     }
 
     final status = await api.sendResultsToPatient(
       patientId: patient.id,
+      orderItemIds: orderItemIds,
       sendEmail: sendEmail,
       sendSms: sendSms,
       pdfBase64: pdfBase64,

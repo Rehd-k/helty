@@ -1,14 +1,19 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:helty/app_router.gr.dart';
+import 'package:helty/src/motion/motion.dart';
 
 import '../product_module_guard.dart';
 
 /// Auth + shell-adjacent routes available on every product.
 List<AutoRoute> sharedAuthRoutes() => [
-  AutoRoute(page: LoginRoute.page, initial: true),
-  AutoRoute(page: RegisterRoute.page),
-  AutoRoute(page: ForgotPasswordRoute.page),
-  AutoRoute(page: ResetPasswordRoute.page),
+  AutoRoute(
+    page: LoginRoute.page,
+    initial: true,
+    type: HeltyRouteTypes.fadeScale,
+  ),
+  AutoRoute(page: RegisterRoute.page, type: HeltyRouteTypes.fadeScale),
+  AutoRoute(page: ForgotPasswordRoute.page, type: HeltyRouteTypes.fadeScale),
+  AutoRoute(page: ResetPasswordRoute.page, type: HeltyRouteTypes.fadeScale),
 ];
 
 /// Always-on Home children (help, chat, enlist helpers).

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../motion/helty_motion.dart';
 import '../utils/patient_initials.dart';
 import '../../paitients/patient_model.dart';
 
@@ -16,6 +17,7 @@ class PatientAvatar extends StatelessWidget {
     this.backgroundColor,
     this.foregroundColor,
     this.fontWeight,
+    this.heroTag,
   });
 
   factory PatientAvatar.fromPatient(
@@ -25,6 +27,7 @@ class PatientAvatar extends StatelessWidget {
     Color? backgroundColor,
     Color? foregroundColor,
     FontWeight? fontWeight,
+    String? heroTag,
   }) {
     return PatientAvatar(
       key: key,
@@ -37,6 +40,7 @@ class PatientAvatar extends StatelessWidget {
       backgroundColor: backgroundColor,
       foregroundColor: foregroundColor,
       fontWeight: fontWeight,
+      heroTag: heroTag,
     );
   }
 
@@ -49,6 +53,11 @@ class PatientAvatar extends StatelessWidget {
   final Color? backgroundColor;
   final Color? foregroundColor;
   final FontWeight? fontWeight;
+
+  /// When set, the avatar flies to the matching tag on the next route.
+  /// Use [HeltyMotion.patientTag]. Leave null when another avatar for the
+  /// same patient is already on this screen.
+  final String? heroTag;
 
   String get _initials => patientInitials(
     firstName: firstName,
@@ -71,8 +80,8 @@ class PatientAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = _imageUrl;
-    if (url != null) {
-      return ClipOval(
+    final avatar = url != null
+        ? ClipOval(
         child: Image.network(
           url,
           width: size,
@@ -84,9 +93,14 @@ class PatientAvatar extends StatelessWidget {
             return _loadingPlaceholder(context);
           },
         ),
-      );
-    }
-    return _initialsFallback(context);
+      )
+        : _initialsFallback(context);
+    final tag = heroTag;
+    if (tag == null || tag.isEmpty) return avatar;
+    return Hero(
+      tag: tag,
+      child: Material(type: MaterialType.transparency, child: avatar),
+    );
   }
 
   Widget _loadingPlaceholder(BuildContext context) {

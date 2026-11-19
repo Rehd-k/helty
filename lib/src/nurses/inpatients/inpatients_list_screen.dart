@@ -1,5 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/responsive.dart';
@@ -307,11 +308,11 @@ class _InpatientsListScreenState extends ConsumerState<InpatientsListScreen> {
           final mainColumn = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              header,
+              HeltyEntrance(child: header),
               const SizedBox(height: 10),
-              kpis,
+              HeltyEntrance(index: 1, child: kpis),
               const SizedBox(height: 10),
-              filters,
+              HeltyEntrance(index: 2, child: filters),
               const SizedBox(height: 10),
               Expanded(
                 child: KeyedSubtree(
@@ -746,7 +747,7 @@ class _CensusTable extends StatelessWidget {
                         headerRow(),
                         Expanded(
                           child: loading
-                              ? const Center(child: CircularProgressIndicator())
+                              ? const HeltySkeleton.rows()
                               : rows.isEmpty
                               ? Center(
                                   child: Padding(
@@ -937,7 +938,7 @@ class _CensusCardList extends StatelessWidget {
     final cs = theme.colorScheme;
 
     if (loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const HeltySkeleton.list();
     }
     if (rows.isEmpty) {
       return Center(
@@ -1059,6 +1060,7 @@ class _PatientCell extends StatelessWidget {
           backgroundColor: InpatientMetrics.iconPurple,
           foregroundColor: Colors.white,
           fontWeight: FontWeight.bold,
+          heroTag: HeltyMotion.patientTag(row.patientId),
         ),
         const SizedBox(width: 10),
         Expanded(

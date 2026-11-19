@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../motion/helty_motion.dart';
 import 'app_notification_provider.dart';
 
 /// Wraps the app (or a subtree) and paints stacked toasts top-right.
@@ -66,25 +67,31 @@ class _ToastCardState extends State<_ToastCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 220),
+    duration: HeltyMotion.small,
+  );
+  late final CurvedAnimation _curve = CurvedAnimation(
+    parent: _ctrl,
+    curve: HeltyMotion.enter,
   );
   late final Animation<Offset> _slide = Tween(
     begin: const Offset(0.08, 0),
     end: Offset.zero,
-  ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
-  late final Animation<double> _fade = CurvedAnimation(
-    parent: _ctrl,
-    curve: Curves.easeOut,
-  );
+  ).animate(_curve);
+  late final Animation<double> _fade = _curve;
 
   @override
   void initState() {
     super.initState();
-    _ctrl.forward();
+    if (HeltyMotion.reduce(context)) {
+      _ctrl.value = 1;
+    } else {
+      _ctrl.forward();
+    }
   }
 
   @override
   void dispose() {
+    _curve.dispose();
     _ctrl.dispose();
     super.dispose();
   }

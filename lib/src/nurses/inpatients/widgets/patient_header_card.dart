@@ -27,6 +27,7 @@ class PatientHeaderCard extends StatelessWidget {
   final String? avatarUrl;
   final String? firstName;
   final String? surname;
+  final String? heroTag;
 
   const PatientHeaderCard({
     super.key,
@@ -46,6 +47,7 @@ class PatientHeaderCard extends StatelessWidget {
     this.avatarUrl,
     this.firstName,
     this.surname,
+    this.heroTag,
   });
 
   Color _codeStatusColor(ColorScheme scheme) {
@@ -89,6 +91,7 @@ class PatientHeaderCard extends StatelessWidget {
           backgroundColor: InpatientMetrics.iconPurple,
           foregroundColor: Colors.white,
           fontWeight: FontWeight.w800,
+          heroTag: heroTag,
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -146,6 +149,7 @@ class PatientHeaderCard extends StatelessWidget {
           backgroundColor: InpatientMetrics.iconPurple,
           foregroundColor: Colors.white,
           fontWeight: FontWeight.w800,
+          heroTag: heroTag,
         ),
         const SizedBox(width: 10),
         Expanded(

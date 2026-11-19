@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../helper/theme.dart';
+import '../motion/motion.dart';
 import 'helty_surface.dart';
 
 /// Width below which Filters open as a right-edge slide panel.
@@ -73,7 +74,9 @@ Future<void> showHeltySlidePanel({
     barrierDismissible: true,
     barrierLabel: 'Filters',
     barrierColor: Colors.black.withValues(alpha: 0.18),
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: HeltyMotion.reduce(context)
+        ? Duration.zero
+        : HeltyMotion.small,
     pageBuilder: (ctx, animation, secondaryAnimation) {
       final theme = Theme.of(ctx);
       final cs = theme.colorScheme;
@@ -172,18 +175,7 @@ Future<void> showHeltySlidePanel({
       );
     },
     transitionBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      );
-      return SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(1, 0),
-          end: Offset.zero,
-        ).animate(curved),
-        child: child,
-      );
+      return HeltyEdgeSlide(animation: animation, child: child);
     },
   );
 }

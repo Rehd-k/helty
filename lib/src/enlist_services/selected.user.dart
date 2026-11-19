@@ -8,10 +8,13 @@ import 'package:helty/src/widgets/helty_surface.dart';
 import '../paitients/patient_providers.dart';
 
 class SelectedPatientCard extends ConsumerWidget {
-  const SelectedPatientCard({super.key, this.onBeforeClear});
+  const SelectedPatientCard({super.key, this.onBeforeClear, this.heroTag});
 
   /// When set, return `true` to clear the patient, `false` to cancel.
   final Future<bool> Function()? onBeforeClear;
+
+  /// Flies this avatar into a destination that uses the same tag.
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,6 +58,7 @@ class SelectedPatientCard extends ConsumerWidget {
                         selectedPatient,
                         size: 56,
                         backgroundColor: accent.withValues(alpha: 0.12),
+                        heroTag: heroTag,
                       ),
                     ),
                     Positioned(

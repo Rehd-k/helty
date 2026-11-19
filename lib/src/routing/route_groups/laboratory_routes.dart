@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/app_router.gr.dart';
 
 import '../product_module_guard.dart';
@@ -24,10 +25,12 @@ List<AutoRoute> laboratoryRoutes({bool initial = false}) => [
   ),
   AutoRoute(
     page: LabOrderDetailRoute.page,
+    type: HeltyRouteTypes.sharedAxisX,
     guards: const [ProductModuleGuard()],
   ),
   AutoRoute(
     page: LabResultEntryRoute.page,
+    type: HeltyRouteTypes.sharedAxisX,
     guards: const [ProductModuleGuard()],
   ),
 ];

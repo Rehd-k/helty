@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:helty/src/motion/motion.dart';
 
 import '../../../models/waiting_patient_model.dart';
 import '../../../widgets/helty_surface.dart';
@@ -125,7 +126,7 @@ class WalkInPatientCardList extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const HeltySkeleton.list();
     }
     if (patients.isEmpty) {
       return Center(
@@ -142,19 +143,24 @@ class WalkInPatientCardList extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: ListView.builder(
-            itemCount: patients.length,
-            itemBuilder: (context, index) {
-              final waiting = patients[index];
-              return WalkInPatientCard(
-                waiting: waiting,
-                indexLabel: '${skip + index + 1}',
-                onStart: () => onStart(waiting),
-                onView: () => onView(waiting),
-                onAssignRoom: () => onAssignRoom(waiting),
-                onDoubleTap: () => onDoubleTap(waiting),
-              );
-            },
+          child: HeltyEntranceScope(
+            child: ListView.builder(
+              itemCount: patients.length,
+              itemBuilder: (context, index) {
+                final waiting = patients[index];
+                return HeltyEntrance(
+                  index: index,
+                  child: WalkInPatientCard(
+                    waiting: waiting,
+                    indexLabel: '${skip + index + 1}',
+                    onStart: () => onStart(waiting),
+                    onView: () => onView(waiting),
+                    onAssignRoom: () => onAssignRoom(waiting),
+                    onDoubleTap: () => onDoubleTap(waiting),
+                  ),
+                );
+              },
+            ),
           ),
         ),
         WalkInPaginationFooter(

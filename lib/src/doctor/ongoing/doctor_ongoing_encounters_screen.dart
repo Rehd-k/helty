@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/src/doctor/ongoing/ongoing_encounters_metrics.dart';
 import 'package:helty/src/doctor/ongoing/widgets/ongoing_encounters_card.dart';
 import 'package:helty/src/doctor/ongoing/widgets/ongoing_encounters_filter_bar.dart';
@@ -477,11 +478,11 @@ class _DoctorOngoingEncountersScreenState
           final mainColumn = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              header,
+              HeltyEntrance(child: header),
               const SizedBox(height: 10),
-              kpis,
+              HeltyEntrance(index: 1, child: kpis),
               const SizedBox(height: 10),
-              filters,
+              HeltyEntrance(index: 2, child: filters),
               const SizedBox(height: 10),
               Expanded(child: _listPanel(useCards: useCards)),
             ],

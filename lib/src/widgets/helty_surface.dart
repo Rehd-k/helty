@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:helty/src/helper/theme.dart';
+import 'package:helty/src/motion/motion.dart';
 
 /// Outlined surface card matching the global [CardTheme] (no elevation).
 class HeltySurfaceCard extends StatelessWidget {
@@ -27,10 +28,12 @@ class HeltySurfaceCard extends StatelessWidget {
       child: padding != null ? Padding(padding: padding!, child: child) : child,
     );
     if (onTap == null) return card;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-      child: card,
+    return HeltyPressable(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        child: card,
+      ),
     );
   }
 }

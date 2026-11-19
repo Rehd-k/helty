@@ -24,6 +24,7 @@ class DoctorEncounterPatientHeader extends StatefulWidget {
   final String? avatarUrl;
   final String? firstName;
   final String? surname;
+  final String? heroTag;
 
   const DoctorEncounterPatientHeader({
     super.key,
@@ -41,6 +42,7 @@ class DoctorEncounterPatientHeader extends StatefulWidget {
     this.avatarUrl,
     this.firstName,
     this.surname,
+    this.heroTag,
   });
 
   @override
@@ -80,6 +82,7 @@ class _DoctorEncounterPatientHeaderState
             backgroundColor: InpatientMetrics.iconPurple,
             foregroundColor: Colors.white,
             fontWeight: FontWeight.w800,
+            heroTag: widget.heroTag,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -139,6 +142,7 @@ class _DoctorEncounterPatientHeaderState
           backgroundColor: InpatientMetrics.iconPurple,
           foregroundColor: Colors.white,
           fontWeight: FontWeight.w800,
+          heroTag: widget.heroTag,
         ),
         const SizedBox(width: 12),
         Expanded(

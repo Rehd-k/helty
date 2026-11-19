@@ -13,6 +13,7 @@ import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/src/services/api_service.dart';
 import 'package:helty/src/core/widgets/patient_avatar.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/motion/motion.dart';
 import 'package:helty/src/services/billing_analytics_service.dart';
 import 'package:helty/src/shared/department_colors.dart';
 import 'patient_invoice.dart';
@@ -256,7 +257,7 @@ class _BillingDashboardScreenState
   @override
   Widget build(BuildContext context) {
     if (!canViewBillingAnalyticsDashboard(ref.watch(authProvider).staff)) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: HeltySkeleton.dashboard());
     }
 
     final colorScheme = Theme.of(context).colorScheme;
@@ -295,21 +296,7 @@ class _BillingDashboardScreenState
     if (!_hasFullDashboardData) {
       return Scaffold(
         backgroundColor: colorScheme.surface,
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(
-                'Loading billing analytics…',
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
-              ),
-            ],
-          ),
-        ),
+        body: const HeltySkeleton.dashboard(),
       );
     }
 
@@ -379,11 +366,16 @@ class _BillingDashboardScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildHeader(bp, colorScheme),
+                    HeltyEntrance(child: _buildHeader(bp, colorScheme)),
                     SizedBox(height: sectionGap),
-                    _buildToolbar(bp, colorScheme),
+                    HeltyEntrance(
+                      index: 1,
+                      child: _buildToolbar(bp, colorScheme),
+                    ),
                     SizedBox(height: sectionGap),
-                    _buildKpiSection(
+                    HeltyEntrance(
+                      index: 2,
+                      child: _buildKpiSection(
                       bp,
                       context,
                       revenue: revenue,
@@ -395,6 +387,7 @@ class _BillingDashboardScreenState
                       overdue: overdue,
                       overduePct: overduePct,
                       overdueNeutral: overdueNeutral,
+                    ),
                     ),
                     SizedBox(height: sectionGap),
                     _buildChartsSection(

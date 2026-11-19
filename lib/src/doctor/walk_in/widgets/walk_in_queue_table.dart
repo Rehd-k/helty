@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:helty/src/motion/motion.dart';
 
 import '../../../core/widgets/patient_avatar.dart';
 import '../../../helper/theme.dart';
@@ -128,6 +129,7 @@ class WalkInPatientIdentity extends StatelessWidget {
     final mrn = WalkInQueueMetrics.mrn(waiting);
     final phone = WalkInQueueMetrics.phone(waiting);
     final avatarColor = WalkInQueueMetrics.avatarBlockColor(waiting);
+    final heroTag = HeltyMotion.patientTag(waiting.patientId);
     final avatar = waiting.patient != null
         ? PatientAvatar.fromPatient(
             waiting.patient!,
@@ -135,6 +137,7 @@ class WalkInPatientIdentity extends StatelessWidget {
             backgroundColor: avatarColor,
             foregroundColor: Colors.white,
             fontWeight: FontWeight.bold,
+            heroTag: heroTag,
           )
         : PatientAvatar(
             firstName: name,
@@ -142,6 +145,7 @@ class WalkInPatientIdentity extends StatelessWidget {
             backgroundColor: avatarColor,
             foregroundColor: Colors.white,
             fontWeight: FontWeight.bold,
+            heroTag: heroTag,
           );
 
     return Row(
@@ -440,7 +444,7 @@ class WalkInQueueTable extends StatelessWidget {
             headerRow(),
             Expanded(
               child: loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const HeltySkeleton.rows()
                   : patients.isEmpty
                   ? Center(
                       child: Padding(
