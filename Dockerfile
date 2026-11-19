@@ -38,7 +38,7 @@ COPY . .
   ARG ORG_WEBSITE=https://streamtrustdiagnostic.com
   ARG ORG_LOGO=assets/logo.png
   ARG API_BASE_URL=https://backend.streamtrustdiagnostics.com/
-# ARG ORG_TAGLINES=OrthoConsult365 Specialist Hospital is a leading provider of orthopedic services in Uyo, Nigeria. We offer a wide range of services including orthopedic surgery, physical therapy, and rehabilitation.
+  ARG ORG_TAGLINES=Streamtrust Medical Diagnostic Center is a leading provider of medical diagnostic services in Uyo, Nigeria. We offer a wide range of services including medical diagnostic services, medical diagnostic services, and medical diagnostic services.
 
 # ARG ORG_NAME=OrthoConsult365 Specialist Hospital
 # ARG ORG_ADDRESSES=14 Ime Okon Avenue Osongama Estate Uyo 
