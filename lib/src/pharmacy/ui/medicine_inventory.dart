@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:helty/src/accounts/auth/accounting_permissions.dart';
+import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
@@ -461,7 +464,12 @@ class _MedicineInventoryScreenState extends State<MedicineInventoryScreen> {
       ),
     );
 
-    final add = compact
+    final readOnly = isAuditDepartment(
+      ProviderScope.containerOf(context).read(authProvider).staff,
+    );
+    final add = readOnly
+        ? const SizedBox.shrink()
+        : compact
         ? IconButton(
             tooltip: 'Add medicine',
             onPressed: () => _showAddMedicineModal(context, Theme.of(context)),
@@ -660,8 +668,13 @@ class _MedicineInventoryScreenState extends State<MedicineInventoryScreen> {
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final drug = _drugs[index];
+        final readOnly = isAuditDepartment(
+          ProviderScope.containerOf(context).read(authProvider).staff,
+        );
         final canHide =
-            !_hasSellableStock(drug) && (drug.id?.trim().isNotEmpty ?? false);
+            !readOnly &&
+            !_hasSellableStock(drug) &&
+            (drug.id?.trim().isNotEmpty ?? false);
         return _MedicineInventoryCard(
           drug: drug,
           onTap: () => _onDrugPressed(drug, useSheet: true),
@@ -1195,6 +1208,9 @@ class _MedicineDrugDetailsState extends State<_MedicineDrugDetails> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final drug = widget.drug;
+    final readOnly = isAuditDepartment(
+      ProviderScope.containerOf(context).read(authProvider).staff,
+    );
     final daysLeft = drug.expiryDate?.difference(DateTime.now()).inDays;
 
     return Material(
@@ -1213,6 +1229,7 @@ class _MedicineDrugDetailsState extends State<_MedicineDrugDetails> {
                 radius: 10,
               ),
               const Spacer(),
+              if (!readOnly)
               IconButton(
                 tooltip: 'Edit',
                 icon: Icon(Icons.edit, color: cs.onSurfaceVariant),
@@ -1225,6 +1242,7 @@ class _MedicineDrugDetailsState extends State<_MedicineDrugDetails> {
                     ? null
                     : widget.onPricing,
               ),
+              if (!readOnly)
               IconButton(
                 tooltip: 'Hide from catalog',
                 icon: Icon(
@@ -1338,16 +1356,18 @@ class _MedicineDrugDetailsState extends State<_MedicineDrugDetails> {
             Icons.storefront_outlined,
             _locationChildren(cs, theme),
           ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: widget.onOrder,
-            icon: const Icon(Icons.shopping_cart_outlined, size: 18),
-            label: Text(
-              'Order ${drug.brandName}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          if (!readOnly) ...[
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: widget.onOrder,
+              icon: const Icon(Icons.shopping_cart_outlined, size: 18),
+              label: Text(
+                'Order ${drug.brandName}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

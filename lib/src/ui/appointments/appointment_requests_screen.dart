@@ -60,6 +60,8 @@ class _AppointmentRequestsScreenState
           return a.patientDisplayName.toLowerCase().contains(q) ||
               a.patientId.toLowerCase().contains(q) ||
               (a.notes ?? '').toLowerCase().contains(q) ||
+              (a.reason ?? '').toLowerCase().contains(q) ||
+              (a.specialty ?? '').toLowerCase().contains(q) ||
               (a.referral ?? '').toLowerCase().contains(q);
         })
         .toList(growable: false);
@@ -436,6 +438,23 @@ class _RequestCard extends StatelessWidget {
   final VoidCallback onConfirm;
   final VoidCallback onDeny;
 
+  String? _requestMeta(Appointment request) {
+    final parts = <String>[
+      if (request.specialtyLabel != null) request.specialtyLabel!,
+      if (request.visitTypeLabel != null) request.visitTypeLabel!,
+    ];
+    if (parts.isEmpty) return null;
+    return parts.join(' · ');
+  }
+
+  String? _requestReason(Appointment request) {
+    final reason = request.reason?.trim();
+    if (reason != null && reason.isNotEmpty) return reason;
+    final notes = request.notes?.trim();
+    if (notes != null && notes.isNotEmpty) return notes;
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -490,11 +509,17 @@ class _RequestCard extends StatelessWidget {
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      if (appointment.notes != null &&
-                          appointment.notes!.trim().isNotEmpty) ...[
+                      if (_requestMeta(appointment) != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          _requestMeta(appointment)!,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                      if (_requestReason(appointment) != null) ...[
                         const SizedBox(height: 8),
                         Text(
-                          appointment.notes!,
+                          _requestReason(appointment)!,
                           style: theme.textTheme.bodySmall,
                         ),
                       ],

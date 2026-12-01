@@ -92,4 +92,14 @@ void main() {
       isTrue,
     );
   });
+
+  test('audit head rosters staff and does not own inventory', () {
+    final head = _staff(accountType: AccountType.audit, staffRole: 'AUDIT_HEAD');
+    final auditor = _staff(accountType: AccountType.audit, staffRole: 'AUDITOR');
+    expect(isAccountTypeHead(head), isTrue);
+    expect(usesGenericDepartmentRoster(head), isTrue);
+    expect(isHospitalWideInventoryViewer(auditor), isTrue);
+    expect(canViewOwnDepartmentInventory(auditor), isTrue);
+    expect(canViewOwnDepartmentInventory(head), isTrue);
+  });
 }

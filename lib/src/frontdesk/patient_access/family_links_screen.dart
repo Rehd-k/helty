@@ -197,7 +197,7 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
     final childId = child.id;
     if (parentId == null || parentId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select a parent patient first.')),
+        const SnackBar(content: Text('Select a primary patient first.')),
       );
       return;
     }
@@ -223,7 +223,7 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
       await _loadChildren();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Linked ${child.displayName} as child.')),
+        SnackBar(content: Text('Linked ${child.displayName} as a dependent.')),
       );
     } catch (e) {
       if (!mounted) return;
@@ -233,7 +233,8 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
           content: Text(
             _errorMessage(
               e,
-              conflictMessage: 'This child is already linked to this parent.',
+              conflictMessage:
+                  'This dependent is already linked to this primary.',
             ),
           ),
         ),
@@ -248,9 +249,9 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Unlink child?'),
+        title: const Text('Unlink dependent?'),
         content: Text(
-          'Remove ${child.displayName} from this parent\'s family list?',
+          'Remove ${child.displayName} from this primary\'s family list?',
         ),
         actions: [
           TextButton(
@@ -277,7 +278,7 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
         _unlinkingId = null;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Child unlinked.')),
+        const SnackBar(content: Text('Dependent unlinked.')),
       );
     } catch (e) {
       if (!mounted) return;
@@ -326,15 +327,16 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Link a parent patient to existing child records so the parent '
-            'can see the child’s appointments and results in the patient app.',
+            'Link a primary patient to a dependent so the primary '
+            'can open the dependent’s appointments, results, and bills in the patient app. '
+            'A dependent cannot open the primary’s account.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 16),
           Text(
-            '1. Select parent',
+            '1. Select primary',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -347,7 +349,7 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
                 title: Text(parent.displayName),
                 subtitle: _patientSubtitle(parent),
                 trailing: IconButton(
-                  tooltip: 'Change parent',
+                  tooltip: 'Change primary',
                   icon: const Icon(Icons.close),
                   onPressed: _clearParent,
                 ),
@@ -357,7 +359,7 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
             TextField(
               controller: _parentSearchCtrl,
               decoration: InputDecoration(
-                labelText: 'Search parent patient',
+                labelText: 'Search primary patient',
                 hintText: 'Name, card no, or patient ID',
                 prefixIcon: const Icon(Icons.search),
                 border: const OutlineInputBorder(),
@@ -399,7 +401,7 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
           if (parent != null) ...[
             const SizedBox(height: 24),
             Text(
-              '2. Linked children',
+              '2. Linked dependents',
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -418,9 +420,9 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
             else if (_children.isEmpty)
               const EmptyStateWidget(
                 icon: Icons.family_restroom_outlined,
-                title: 'No children linked yet',
+                title: 'No dependents linked yet',
                 message:
-                    'Search and add child patients to grant family app access.',
+                    'Search and add a dependent so this primary can open their records.',
               )
             else
               ..._children.map((child) {
@@ -458,7 +460,7 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
               }),
             const SizedBox(height: 24),
             Text(
-              '3. Add child',
+              '3. Add dependent',
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -468,7 +470,7 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
               controller: _childSearchCtrl,
               enabled: !_linking,
               decoration: InputDecoration(
-                labelText: 'Search child patient',
+                labelText: 'Search dependent patient',
                 hintText: 'Name, card no, or patient ID',
                 prefixIcon: const Icon(Icons.search),
                 border: const OutlineInputBorder(),

@@ -8,6 +8,7 @@ import 'package:helty/src/helper/app_timezone.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/models/hmo_models.dart';
 import 'package:helty/src/models/receivables_models.dart';
+import 'package:helty/src/receivables/ui/hmo_receivables_view.dart';
 import 'package:helty/src/receivables/ui/receivables_analytics_screen.dart';
 import 'package:helty/src/services/hmo_service.dart';
 import 'package:helty/src/core/responsive.dart';
@@ -25,7 +26,7 @@ class ReceivablesHmoScreen extends ConsumerWidget {
     if (!canViewReceivables(ref.watch(authProvider).staff)) {
       return _ReceivablesAccessDenied(title: 'HMO Receivables');
     }
-    return const _ReceivablesScreen(kind: _ReceivableKind.hmo);
+    return const HmoReceivablesView();
   }
 }
 

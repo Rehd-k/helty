@@ -85,6 +85,10 @@ PageRouteInfo initialRouteForRole(String role, String accountType) {
       return const HousekeepingHomeRoute();
     case 'ict':
       return const DashboardRoute();
+    case 'audit':
+    case 'auditor':
+    case 'audit_head':
+      return SuperAdminAuditLogRoute();
     case 'cmac':
       return const CmacOverviewRoute();
     case 'display':

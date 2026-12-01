@@ -528,6 +528,48 @@ class TransactionService {
     }
   }
 
+  static TransactionItemModel _itemFromAllocation(Map<String, dynamic> alloc) {
+    final itemRaw = alloc['invoiceItem'];
+    final row = itemRaw is Map
+        ? Map<String, dynamic>.from(itemRaw)
+        : <String, dynamic>{};
+    final serviceRaw = row['service'];
+    final service = serviceRaw is Map ? Map<String, dynamic>.from(serviceRaw) : null;
+    final drugRaw = row['drug'];
+    final drug = drugRaw is Map ? Map<String, dynamic>.from(drugRaw) : null;
+    final consumableRaw = row['consumable'];
+    final consumable = consumableRaw is Map
+        ? Map<String, dynamic>.from(consumableRaw)
+        : null;
+    final purchaseItemRaw = row['purchaseItem'];
+    final purchaseItem = purchaseItemRaw is Map
+        ? Map<String, dynamic>.from(purchaseItemRaw)
+        : null;
+    String? trimmed(dynamic v) {
+      final s = v?.toString().trim() ?? '';
+      return s.isEmpty ? null : s;
+    }
+
+    final description = trimmed(row['customDescription']) ??
+        trimmed(purchaseItem?['itemName'] ?? purchaseItem?['name']) ??
+        trimmed(consumable?['name']) ??
+        trimmed(drug?['genericName']) ??
+        trimmed(drug?['brandName']) ??
+        trimmed(service?['name']) ??
+        'Invoice item';
+    final paid = _toDouble(alloc['amount']);
+    final quantity = _toInt(row['quantity']);
+    return TransactionItemModel(
+      id: (row['id'] ?? alloc['id'] ?? '').toString(),
+      description: description,
+      source: service != null ? 'SERVICE' : (drug != null ? 'DRUG' : 'OTHER'),
+      quantity: quantity == 0 ? 1 : quantity,
+      unitPrice: _toDouble(row['unitPrice']),
+      totalPrice: paid,
+      paidAmount: paid,
+    );
+  }
+
   /// Adapts invoice-ledger payment rows into [TransactionModel] for existing UI.
   static TransactionModel _fromInvoicePaymentJson(Map<String, dynamic> j) {
     final invoiceRaw = j['invoice'];
@@ -546,8 +588,6 @@ class TransactionService {
     final bank = bankRaw is Map<String, dynamic> ? bankRaw : null;
     final patientRaw = invoice['patient'];
     final patient = patientRaw is Map<String, dynamic> ? patientRaw : null;
-    final invoiceItemsRaw = invoice['invoiceItems'];
-    final invoiceItems = invoiceItemsRaw is List ? invoiceItemsRaw : const [];
 
     final methodText = (j['method'] ?? j['source'] ?? 'cash').toString();
     final amount = _toDouble(j['amount']);
@@ -591,56 +631,31 @@ class TransactionService {
     if (patientName.isEmpty) {
       patientName = 'Unknown patient';
     }
-    final items = invoiceItems.whereType<Map>().map((raw) {
-      final row = Map<String, dynamic>.from(raw);
-      final serviceRaw = row['service'];
-      final service = serviceRaw is Map<String, dynamic> ? serviceRaw : null;
-      final drugRaw = row['drug'];
-      final drug = drugRaw is Map<String, dynamic> ? drugRaw : null;
-      final consumableRaw = row['consumable'];
-      final consumable =
-          consumableRaw is Map<String, dynamic> ? consumableRaw : null;
-      final purchaseItemRaw = row['purchaseItem'];
-      final purchaseItem =
-          purchaseItemRaw is Map<String, dynamic> ? purchaseItemRaw : null;
-      String? trimmed(dynamic v) {
-        final s = v?.toString().trim() ?? '';
-        return s.isEmpty ? null : s;
-      }
-
-      final customDesc = trimmed(row['customDescription']);
-      final purchaseName = purchaseItem == null
-          ? null
-          : trimmed(
-              purchaseItem['itemName'] ??
-                  purchaseItem['name'] ??
-                  purchaseItem['label'],
-            );
-      final consumableName = consumable == null
-          ? null
-          : trimmed(consumable['name'] ?? consumable['label']);
-      final drugName =
-          trimmed(drug?['genericName']) ?? trimmed(drug?['brandName']);
-      final serviceName = trimmed(service?['name']);
-      final description = customDesc ??
-          purchaseName ??
-          consumableName ??
-          drugName ??
-          serviceName ??
-          'Invoice item';
-      final quantity = _toInt(row['quantity']);
-      final unitPrice = _toDouble(row['unitPrice']);
-      final paid = _toDouble(row['amountPaid']);
-      return TransactionItemModel(
-        id: (row['id'] ?? '').toString(),
-        description: description,
-        source: service != null ? 'SERVICE' : (drug != null ? 'DRUG' : 'OTHER'),
-        quantity: quantity == 0 ? 1 : quantity,
-        unitPrice: unitPrice,
-        totalPrice: unitPrice * (quantity == 0 ? 1 : quantity),
-        paidAmount: paid,
-      );
-    }).toList();
+    final allocationsRaw = j['itemAllocations'];
+    final allocations = allocationsRaw is List ? allocationsRaw : const [];
+    final List<TransactionItemModel> items;
+    if (allocations.isNotEmpty) {
+      items = [
+        for (final raw in allocations.whereType<Map>())
+          _itemFromAllocation(Map<String, dynamic>.from(raw)),
+      ];
+    } else {
+      final invoiceLabel = (invoice['invoiceID'] ?? invoice['id'] ?? '')
+          .toString();
+      items = [
+        TransactionItemModel(
+          id: (j['id'] ?? '').toString(),
+          description: invoiceLabel.isEmpty
+              ? 'Payment on invoice'
+              : 'Payment on invoice $invoiceLabel',
+          source: 'OTHER',
+          quantity: 1,
+          unitPrice: amount,
+          totalPrice: amount,
+          paidAmount: amount,
+        ),
+      ];
+    }
 
     final deletedByRaw = invoice['deletedBy'];
     final deletedBy = deletedByRaw is Map

@@ -5,7 +5,9 @@ import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/models/admission_billing_clearance_models.dart';
+import 'package:helty/src/accounts/auth/accounting_permissions.dart';
 import 'package:helty/src/providers/admission_clearance_providers.dart';
+import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/src/core/responsive.dart';
 import 'package:helty/src/services/admission_service.dart';
 import 'package:helty/src/shared/department_colors.dart';
@@ -449,7 +451,9 @@ class _AwaitingBillingClearanceScreenState
     final balance = billing.totalBalance;
     final isOpening = _openingInvoiceAdmissionId == row.id;
     final isClearing = _clearingAdmissionId == row.id;
-    final canClear = billing.allPaid;
+    final canClear =
+        billing.allPaid &&
+        !isAuditDepartment(ref.watch(authProvider).staff);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -585,7 +589,9 @@ class _AwaitingBillingClearanceScreenState
     final balance = billing.totalBalance;
     final isOpening = _openingInvoiceAdmissionId == row.id;
     final isClearing = _clearingAdmissionId == row.id;
-    final canClear = billing.allPaid;
+    final canClear =
+        billing.allPaid &&
+        !isAuditDepartment(ref.watch(authProvider).staff);
 
     return Card(
       child: Padding(

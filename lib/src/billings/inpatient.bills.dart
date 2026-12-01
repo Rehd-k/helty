@@ -11,6 +11,8 @@ import 'package:helty/src/core/responsive.dart';
 import 'package:helty/src/billings/pay.bill.dart';
 import 'package:helty/src/billings/widgets/purchases_consumable_billing_panel.dart';
 import 'package:helty/src/printing/core/display_id.dart';
+import 'package:helty/src/printing/escpos/receipt_escpos_service.dart';
+import 'package:helty/src/printing/escpos/receipt_printer_picker_sheet.dart';
 import 'package:helty/src/printing/pdf/inpatient_invoice_pdf.dart';
 import 'package:helty/src/auth/billing_permissions.dart';
 import 'package:helty/src/billings/hmo_coverage_ui.dart';
@@ -144,6 +146,9 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   final AdmissionService _admissionService = AdmissionService();
   final InvoiceService _invoiceService = InvoiceService();
 
+  /// Invoice on screen. Cover may replace this with the latest open bill.
+  late String _activeInvoiceId;
+
   /// From `GET /invoices/:id/payments`, merged with invoice detail (deduped by id).
   List<BillingInvoicePayment> _mergedInvoicePayments = [];
   BillingInvoiceDetail? _billingDetail;
@@ -179,8 +184,19 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
       duration: const Duration(milliseconds: 320),
     );
     _lineSearchCtrl.addListener(_onLineSearchChanged);
+    _activeInvoiceId = widget.invoiceId.trim();
     BillingLeaveGate.instance.register(_confirmLeave);
     _loadBillingData();
+  }
+
+  @override
+  void didUpdateWidget(PatientBillingScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.invoiceId.trim();
+    if (oldWidget.invoiceId != widget.invoiceId && next != _activeInvoiceId) {
+      _activeInvoiceId = next;
+      _loadBillingData();
+    }
   }
 
   void _onLineSearchChanged() {
@@ -212,7 +228,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   }
 
   Future<void> _loadRefundRequests() async {
-    final id = _billingDetail?.id ?? widget.invoiceId.trim();
+    final id = _billingDetail?.id ?? _activeInvoiceId.trim();
     if (id.isEmpty) return;
     setState(() {
       _refundRequestsLoading = true;
@@ -347,7 +363,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
     try {
       final invoiceId = detail.id.trim().isNotEmpty
           ? detail.id
-          : widget.invoiceId.trim();
+          : _activeInvoiceId.trim();
       for (final item in detail.invoiceItems) {
         final itemId = item.id.trim();
         if (itemId.isEmpty) continue;
@@ -434,7 +450,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   }
 
   Future<void> _loadBillingData() async {
-    final id = widget.invoiceId.trim();
+    final id = _activeInvoiceId.trim();
     if (id.isEmpty) {
       setState(() {
         _loading = false;
@@ -1026,6 +1042,12 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
           invalidatePatientWalletHistory(ref, detail.patientId);
           _loadBillingData();
         },
+        onHmoCoverageApplied: (covered) {
+          if (covered.id != _activeInvoiceId) {
+            _activeInvoiceId = covered.id;
+          }
+          _loadBillingData();
+        },
         preserveInvoiceOnDismiss: true,
         initialPaymentMethod: initialPaymentMethod,
       ),
@@ -1169,7 +1191,50 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
       await _editRecurringItemStartDate(line: line, charge: charge);
     } else if (choice == 'delete_line') {
       await _deleteInvoiceLine(line: line, charge: charge);
+    } else if (choice == 'print_receipt') {
+      await _printPaidLineReceipt(line);
     }
+  }
+
+  Future<void> _printPaidLineReceipt(BillingInvoiceItem line) async {
+    final paid = line.lineItemAmountPaid;
+    if (paid <= 0.001) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This line has no payment to print')),
+      );
+      return;
+    }
+    final staff = ref.read(authProvider).staff;
+    final detail = _billingDetail;
+    final patientId = detail?.patientDisplayId?.trim().isNotEmpty == true
+        ? detail!.patientDisplayId!.trim()
+        : (detail?.patientId ?? '');
+    final data = ReceiptEscposService.fromPayBillSnapshot(
+      patientName: widget.patientName.trim().isNotEmpty
+          ? widget.patientName.trim()
+          : 'Patient',
+      patientId: patientId,
+      cashierFirst: staff?.firstName ?? '',
+      cashierLast: staff?.lastName ?? '',
+      itemSnapshots: [
+        {
+          'description': line.displayLabel,
+          'quantity': line.quantity == 0 ? 1 : line.quantity,
+          'total': paid.toString(),
+        },
+      ],
+      totalAmount: paid,
+      discountAmount: 0,
+      amountPaid: paid,
+      transactionId: detail?.invoiceDisplayId,
+    );
+    if (!mounted) return;
+    await showReceiptPrinterPickerSheet(
+      context,
+      data: data,
+      askCopyCount: true,
+    );
   }
 
   Future<void> _toggleSingleRecurringLine({
@@ -1227,11 +1292,14 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
     if (percent == null || !mounted) return;
     setState(() => _coverageBusy = true);
     try {
-      await _invoiceService.applyHmoCoverage(
+      final covered = await _invoiceService.applyHmoCoverage(
         invoiceId: detail.id,
         scope: 'INVOICE',
         percentOverride: percent,
       );
+      if (covered.id != _activeInvoiceId) {
+        _activeInvoiceId = covered.id;
+      }
       await _loadBillingData();
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -1395,6 +1463,23 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
         ),
       ),
     ];
+    if (line.lineItemAmountPaid > 0.001) {
+      entries.add(
+        PopupMenuItem<String>(
+          value: 'print_receipt',
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.receipt_long_outlined, size: 22),
+            title: const Text('Print receipt'),
+            subtitle: Text(
+              'Paid ${line.lineItemAmountPaid.toFinancial(isMoney: true)}',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ),
+      );
+    }
     if (line.isRecurringDaily) {
       entries.add(const PopupMenuDivider());
       if (_isRecurringUsageActive(line)) {
@@ -1537,6 +1622,15 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
               ),
               onTap: () => Navigator.pop(ctx, 'partial'),
             ),
+            if (line.lineItemAmountPaid > 0.001)
+              ListTile(
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: const Text('Print receipt'),
+                subtitle: Text(
+                  'Paid ${line.lineItemAmountPaid.toFinancial(isMoney: true)}',
+                ),
+                onTap: () => Navigator.pop(ctx, 'print_receipt'),
+              ),
             if (line.isRecurringDaily) ...[
               const Divider(height: 1),
               if (_isRecurringUsageActive(line))
@@ -1749,9 +1843,9 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
                         patientId: patientUuid,
                         patientName: effectivePatientName,
                         id: selectedPatient?.id ?? '',
-                        invoiceId: widget.invoiceId.trim().isEmpty
+                        invoiceId: _activeInvoiceId.trim().isEmpty
                             ? null
-                            : widget.invoiceId.trim(),
+                            : _activeInvoiceId.trim(),
                         staffId: ref.read(authProvider).staff?.id,
                       ),
                     );
@@ -4757,7 +4851,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   }
 
   void _showAddOtherBillsModal(BuildContext context) {
-    final invoiceId = widget.invoiceId.trim();
+    final invoiceId = _activeInvoiceId.trim();
     if (invoiceId.isEmpty) return;
     showModalBottomSheet(
       context: context,
@@ -4779,7 +4873,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   }
 
   void _showAddConsumablesModal(BuildContext context) {
-    final invoiceId = widget.invoiceId.trim();
+    final invoiceId = _activeInvoiceId.trim();
     if (invoiceId.isEmpty) return;
     showModalBottomSheet(
       context: context,

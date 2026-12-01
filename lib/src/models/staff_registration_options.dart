@@ -20,6 +20,7 @@ enum StaffAccountCategory {
   frontDesk,
   ict,
   janitor,
+  audit,
   cmd,
   cmac,
   superAdmin,
@@ -44,6 +45,7 @@ extension StaffAccountCategoryLabels on StaffAccountCategory {
     StaffAccountCategory.frontDesk => 'Front Desk',
     StaffAccountCategory.ict => 'ICT',
     StaffAccountCategory.janitor => 'Housekeeping',
+    StaffAccountCategory.audit => 'Audit',
     StaffAccountCategory.cmd => 'CMD',
     StaffAccountCategory.cmac => 'CMAC',
     StaffAccountCategory.superAdmin => 'Super Admin',
@@ -395,6 +397,18 @@ final Map<StaffAccountCategory, List<StaffRoleOption>> kStaffRolesByCategory = {
       staffRole: 'JANITOR_HEAD',
     ),
   ],
+  StaffAccountCategory.audit: [
+    const StaffRoleOption(
+      label: 'Audit Head',
+      accountType: AccountType.audit,
+      staffRole: 'AUDIT_HEAD',
+    ),
+    const StaffRoleOption(
+      label: 'Auditor',
+      accountType: AccountType.audit,
+      staffRole: 'AUDITOR',
+    ),
+  ],
   StaffAccountCategory.cmd: [
     const StaffRoleOption(
       label: 'CMD',
@@ -474,6 +488,7 @@ StaffAccountCategory? accountCategoryForAccountType(AccountType? accountType) {
     AccountType.front_desk => StaffAccountCategory.frontDesk,
     AccountType.ict => StaffAccountCategory.ict,
     AccountType.janitor => StaffAccountCategory.janitor,
+    AccountType.audit => StaffAccountCategory.audit,
     AccountType.cmd => StaffAccountCategory.cmd,
     AccountType.cmac => StaffAccountCategory.cmac,
     AccountType.super_admin => StaffAccountCategory.superAdmin,

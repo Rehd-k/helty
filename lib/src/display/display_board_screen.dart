@@ -217,10 +217,10 @@ class _DisplayBoardScreenState extends ConsumerState<DisplayBoardScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       return;
     }
+    final router = context.router;
     await clearSelectedDisplayLane();
     await ref.read(authProvider.notifier).logout();
-    if (!mounted) return;
-    context.router.replaceAll([LoginRoute()]);
+    router.replaceAll([LoginRoute()]);
   }
 
   @override

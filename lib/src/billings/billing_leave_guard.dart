@@ -39,7 +39,8 @@ class BillingLeaveGuard extends AutoRouteGuard {
       resolver.next(true);
       return;
     }
-    if (resolver.routeName == PatientBillingRoute.name) {
+    if (resolver.routeName == PatientBillingRoute.name ||
+        resolver.routeName == LoginRoute.name) {
       resolver.next(true);
       return;
     }

@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:helty/src/accounts/auth/accounting_permissions.dart';
+import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
 import 'package:helty/src/core/responsive.dart';
@@ -901,7 +904,12 @@ class _DispenseRows extends StatelessWidget {
                                           ? 'Return units to stock'
                                           : 'Paid lines cannot be returned',
                                       child: OutlinedButton(
-                                        onPressed: unpaid
+                                        onPressed: unpaid &&
+                                                !isAuditDepartment(
+                                                  ProviderScope.containerOf(
+                                                    context,
+                                                  ).read(authProvider).staff,
+                                                )
                                             ? () => onReturn(row)
                                             : null,
                                         style: OutlinedButton.styleFrom(
@@ -1044,7 +1052,14 @@ class _DispenseCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton(
-                onPressed: unpaid ? onReturn : null,
+                onPressed: unpaid &&
+                        !isAuditDepartment(
+                          ProviderScope.containerOf(
+                            context,
+                          ).read(authProvider).staff,
+                        )
+                    ? onReturn
+                    : null,
                 style: OutlinedButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   shape: const StadiumBorder(),

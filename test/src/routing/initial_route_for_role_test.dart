@@ -16,6 +16,10 @@ void main() {
 
     test('CMAC lands on CMAC overview', () {
       expect(initialRouteForRole('CMAC', 'cmac'), isA<CmacOverviewRoute>());
+      expect(
+        initialRouteForRole('AUDITOR', 'audit'),
+        isA<SuperAdminAuditLogRoute>(),
+      );
     });
 
     test('admin still lands on legacy CMD dashboard', () {

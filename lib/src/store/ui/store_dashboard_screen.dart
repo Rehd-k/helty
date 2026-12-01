@@ -4,6 +4,8 @@ import 'package:helty/src/core/responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/widgets/helty_slide_panel.dart';
+import 'package:helty/src/accounts/auth/accounting_permissions.dart';
+import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/src/store/models/store_models.dart';
 import 'package:helty/src/store/providers/store_providers.dart';
 
@@ -205,6 +207,7 @@ class _StoreDashboardScreenState extends ConsumerState<StoreDashboardScreen> {
   }
 
   Widget _buildQuickActions(BuildContext context, ThemeData theme) {
+    final readOnly = isAuditDepartment(ref.watch(authProvider).staff);
     if (heltyUseSlideFilters(context)) {
       final cs = theme.colorScheme;
       final colors = [cs.primary, Color.lerp(cs.primary, cs.tertiary, 0.4)!];
@@ -227,9 +230,11 @@ class _StoreDashboardScreenState extends ConsumerState<StoreDashboardScreen> {
               action('Items', Icons.inventory_rounded, const StoreItemsRoute()),
               action('Locations', Icons.place_rounded, const StoreLocationsRoute()),
               action('Stock', Icons.warehouse_rounded, const StoreStockRoute()),
-              action('Issue items', Icons.call_made_rounded, const StoreMovementsRoute()),
-              action('Receive items', Icons.call_received_rounded, const StoreMovementsRoute()),
-              action('Transfer', Icons.swap_horiz_rounded, const StoreMovementsRoute()),
+              if (!readOnly) ...[
+                action('Issue items', Icons.call_made_rounded, const StoreMovementsRoute()),
+                action('Receive items', Icons.call_received_rounded, const StoreMovementsRoute()),
+                action('Transfer', Icons.swap_horiz_rounded, const StoreMovementsRoute()),
+              ],
               action('Analytics', Icons.analytics_rounded, const StoreAnalyticsRoute()),
               action('Consumables', Icons.medical_services_outlined, const StoreConsumablesCatalogRoute()),
               action('Consumable analytics', Icons.insights_outlined, const StoreConsumableAnalyticsRoute()),
@@ -281,21 +286,26 @@ class _StoreDashboardScreenState extends ConsumerState<StoreDashboardScreen> {
                   label: 'Stock',
                   onTap: () => context.router.push(const StoreStockRoute()),
                 ),
-                _ActionChip(
-                  icon: Icons.call_made_rounded,
-                  label: 'Issue items',
-                  onTap: () => context.router.push(const StoreMovementsRoute()),
-                ),
-                _ActionChip(
-                  icon: Icons.call_received_rounded,
-                  label: 'Receive items',
-                  onTap: () => context.router.push(const StoreMovementsRoute()),
-                ),
-                _ActionChip(
-                  icon: Icons.swap_horiz_rounded,
-                  label: 'Transfer',
-                  onTap: () => context.router.push(const StoreMovementsRoute()),
-                ),
+                if (!readOnly) ...[
+                  _ActionChip(
+                    icon: Icons.call_made_rounded,
+                    label: 'Issue items',
+                    onTap: () =>
+                        context.router.push(const StoreMovementsRoute()),
+                  ),
+                  _ActionChip(
+                    icon: Icons.call_received_rounded,
+                    label: 'Receive items',
+                    onTap: () =>
+                        context.router.push(const StoreMovementsRoute()),
+                  ),
+                  _ActionChip(
+                    icon: Icons.swap_horiz_rounded,
+                    label: 'Transfer',
+                    onTap: () =>
+                        context.router.push(const StoreMovementsRoute()),
+                  ),
+                ],
                 _ActionChip(
                   icon: Icons.analytics_rounded,
                   label: 'Analytics',

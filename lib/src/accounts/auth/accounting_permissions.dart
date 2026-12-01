@@ -16,6 +16,13 @@ bool isAccountHead(Staff? staff) {
   return r == 'ACCOUNT_HEAD' || r == 'ACCOUNTING_HEAD' || r == 'SUPER_ADMIN';
 }
 
+bool isAuditDepartment(Staff? staff) {
+  if (staff == null) return false;
+  if (staff.accountType == AccountType.audit) return true;
+  final r = _role(staff);
+  return r == 'AUDITOR' || r == 'AUDIT_HEAD';
+}
+
 bool isAccountingStaffRole(Staff? staff) {
   if (staff == null) return false;
   return _role(staff) == 'ACCOUNTING_STAFF';
@@ -26,13 +33,14 @@ bool canAccessAccountsModule(Staff? staff) {
   if (staff == null) return false;
   if (staff.accountType == AccountType.super_admin) return true;
   if (isCmd(staff)) return true;
+  if (isAuditDepartment(staff)) return true;
   final at = staff.accountType;
   return at == AccountType.accounting;
 }
 
 /// Head-level dashboards, KPIs, and financial reports (view only for CMD).
 bool canViewAccountsHeadData(Staff? staff) =>
-    isAccountHead(staff) || isCmd(staff);
+    isAccountHead(staff) || isCmd(staff) || isAuditDepartment(staff);
 
 bool canManageBanks(Staff? staff) => isAccountHead(staff);
 

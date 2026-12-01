@@ -1,5 +1,8 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:helty/src/accounts/auth/accounting_permissions.dart';
+import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/core/responsive.dart';
 
@@ -475,6 +478,9 @@ class _PurchasesInventoryScreenState extends State<PurchasesInventoryScreen> {
               ),
             ),
             const SizedBox(width: 12),
+            if (!isAuditDepartment(
+              ProviderScope.containerOf(context).read(authProvider).staff,
+            ))
             ElevatedButton.icon(
               onPressed: () => _showAddMedicineModal(context, theme),
               icon: const Icon(Icons.add, size: 18),
@@ -831,6 +837,9 @@ class _PurchasesInventoryScreenState extends State<PurchasesInventoryScreen> {
   // --- Right Panel Details ---
 
   Widget _buildDetailsPanel(ThemeData theme, PurchaseItem item) {
+    final readOnly = isAuditDepartment(
+      ProviderScope.containerOf(context).read(authProvider).staff,
+    );
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
@@ -852,6 +861,7 @@ class _PurchasesInventoryScreenState extends State<PurchasesInventoryScreen> {
                   size: 32,
                 ),
               ),
+              if (!readOnly)
               IconButton(
                 icon: Icon(
                   Icons.edit,
@@ -952,6 +962,7 @@ class _PurchasesInventoryScreenState extends State<PurchasesInventoryScreen> {
           _buildInfoCard(theme, 'Stock Locations', Icons.storefront_outlined, [
             ..._buildStockLocationChildren(theme, item),
           ]),
+          if (!readOnly) ...[
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
@@ -967,6 +978,7 @@ class _PurchasesInventoryScreenState extends State<PurchasesInventoryScreen> {
               ),
             ),
           ),
+          ],
         ],
       ),
     );

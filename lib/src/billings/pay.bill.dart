@@ -119,6 +119,7 @@ class PayBill extends ConsumerStatefulWidget {
     this.invoiceItemAllocations,
     this.invoiceMaxPayable,
     this.onPaymentComplete,
+    this.onHmoCoverageApplied,
     this.preserveInvoiceOnDismiss = false,
     this.initialPaymentMethod,
   });
@@ -141,6 +142,9 @@ class PayBill extends ConsumerStatefulWidget {
 
   /// Called after the payment API call succeeds so the caller can clear its cart.
   final VoidCallback? onPaymentComplete;
+
+  /// Cover joined open bills into this invoice. The id may differ from [invoiceId].
+  final void Function(BillingInvoiceDetail detail)? onHmoCoverageApplied;
 
   /// When false (default), closing without paying deletes [invoiceId] (draft checkout).
   /// When true, the invoice is left intact (e.g. existing inpatient / pending invoice).
@@ -354,10 +358,6 @@ class PayBillState extends ConsumerState<PayBill> {
     if (c.kind.trim().toUpperCase() != 'DISCOUNT') return false;
     if (c.scope.trim().toUpperCase() != 'INVOICE') return false;
     return !_coverageStatusBlocksDiscountReversal(c.status);
-  }
-
-  bool _hasActiveHmoInvoiceCoverage(BillingInvoiceDetail detail) {
-    return activeHmoInvoiceCoverage(detail.coverages) != null;
   }
 
   InvoiceCoverage? _activeHmoInvoiceCoverage(BillingInvoiceDetail detail) {
@@ -613,16 +613,11 @@ class PayBillState extends ConsumerState<PayBill> {
 
     setState(() => _isApplyingHmoCover = true);
     try {
-      var detail = await _invoiceService.getBillingInvoice(invId);
-      if (!_hasActiveHmoInvoiceCoverage(detail)) {
-        await _invoiceService.applyHmoCoverage(
-          invoiceId: invId,
-          scope: 'INVOICE',
-          percentOverride: percent,
-        );
-        // Always re-fetch after apply so UI uses authoritative invoice state.
-        detail = await _invoiceService.getBillingInvoice(invId);
-      }
+      final detail = await _invoiceService.applyHmoCoverage(
+        invoiceId: invId,
+        scope: 'INVOICE',
+        percentOverride: percent,
+      );
       if (!mounted) return;
       final use = _payAmountFromDetail(detail);
       setState(() {
@@ -635,6 +630,7 @@ class PayBillState extends ConsumerState<PayBill> {
         _selectedBankId = null;
         _isApplyingHmoCover = false;
       });
+      widget.onHmoCoverageApplied?.call(detail);
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('HMO coverage applied.')));
@@ -861,9 +857,16 @@ class PayBillState extends ConsumerState<PayBill> {
   }
 
   List<Map<String, dynamic>> _receiptItemSnapshots() {
+    final paidByLine = <String, double>{};
+    final allocations = widget.invoiceItemAllocations;
+    if (allocations != null) {
+      for (final row in allocations) {
+        paidByLine[row.invoiceItemId] = row.amount;
+      }
+    }
     return _itemsForPrint.map((s) {
       final qty = s.qty ?? 1;
-      final lineTotal = s.displayLineTotal;
+      final lineTotal = paidByLine[s.id] ?? s.displayLineTotal;
       return {
         'description': s.name,
         'quantity': qty,

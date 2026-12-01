@@ -1,3 +1,4 @@
+import '../accounts/auth/accounting_permissions.dart';
 import '../models/staff_model.dart';
 
 String _normRole(Staff? staff) =>
@@ -22,6 +23,7 @@ const kDepartmentHeadRoles = {
   'DIALYSIS_HEAD',
   'THEATRE_HEAD',
   'JANITOR_HEAD',
+  'AUDIT_HEAD',
 };
 
 const kHospitalWideInventoryRoles = {
@@ -43,7 +45,8 @@ bool isHospitalWideInventoryViewer(Staff? staff) {
   if (staff == null) return false;
   if (staff.accountType == AccountType.cmd ||
       staff.accountType == AccountType.cmac ||
-      staff.accountType == AccountType.super_admin) {
+      staff.accountType == AccountType.super_admin ||
+      isAuditDepartment(staff)) {
     return true;
   }
   final at = staff.accountType?.apiValue;
@@ -57,7 +60,8 @@ List<AccountType> get kInventoryDepartments => AccountType.departmentTypes
       (t) =>
           t != AccountType.cmd &&
           t != AccountType.cmac &&
-          t != AccountType.super_admin,
+          t != AccountType.super_admin &&
+          t != AccountType.audit,
     )
     .toList();
 

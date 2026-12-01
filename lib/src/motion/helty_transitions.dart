@@ -73,6 +73,9 @@ class HeltyMotionRoute<T> extends PageRoute<T> {
 
   final HeltyTransitionKind kind;
 
+  bool _reducedMotion = false;
+  Color? _fill;
+
   AutoRoutePage<T> get _page => settings as AutoRoutePage<T>;
 
   @override
@@ -102,14 +105,15 @@ class HeltyMotionRoute<T> extends PageRoute<T> {
 
   Duration get _reverseDuration => _reduced ? Duration.zero : HeltyMotion.reverse;
 
-  bool get _reduced {
-    final nav = navigator;
-    if (nav == null) return false;
-    return MediaQuery.disableAnimationsOf(nav.context);
-  }
+  bool get _reduced => _reducedMotion;
 
   @override
   void install() {
+    final nav = navigator;
+    if (nav != null && nav.mounted) {
+      _reducedMotion = MediaQuery.disableAnimationsOf(nav.context);
+      _fill = AppShellTheme.of(nav.context).contentBackground;
+    }
     super.install();
     _page.routeData.setAnimation(animation);
   }
@@ -134,8 +138,8 @@ class HeltyMotionRoute<T> extends PageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (HeltyMotion.reduce(context)) return child;
-    final fill = AppShellTheme.of(context).contentBackground;
+    if (_reducedMotion) return child;
+    final fill = _fill ?? const Color(0xFFFFFFFF);
     switch (kind) {
       case HeltyTransitionKind.fadeThrough:
         return FadeThroughTransition(

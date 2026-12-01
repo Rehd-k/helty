@@ -15,6 +15,7 @@ import '../models/invoice.dart';
 import '../models/invoice_billing_models.dart';
 import '../models/staff_attribution.dart';
 import '../models/staff_model.dart';
+import '../accounts/auth/accounting_permissions.dart';
 import '../providers/auth_provider.dart';
 import '../printing/escpos/unpaid_invoice_print.dart';
 import '../services/invoice_service.dart';
@@ -793,6 +794,7 @@ void _showContextMenu(
             children: [Icon(Icons.payment_outlined), Text('Make Payment')],
           ),
         ),
+      if (!isAuditDepartment(auth.staff))
       const PopupMenuItem(
         value: 'Transfer To In-Patient',
         child: Row(
@@ -824,6 +826,7 @@ void _showContextMenu(
           children: [Icon(Icons.person_2_outlined), Text('View Bio')],
         ),
       ),
+      if (!isAuditDepartment(auth.staff))
       const PopupMenuItem(
         value: 'HMO',
         child: Row(

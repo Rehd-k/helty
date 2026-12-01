@@ -71,6 +71,9 @@ class ProductModuleAccess {
       case 'janitor_head':
       case 'housekeeping':
         return AppModule.housekeeping;
+      case 'audit':
+      case 'auditor':
+      case 'audit_head':
       case 'cmac':
       case 'cmd':
       case 'super_admin':

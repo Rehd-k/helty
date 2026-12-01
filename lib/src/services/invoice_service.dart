@@ -599,7 +599,14 @@ class InvoiceService {
         data['notes'] = notes.trim();
       }
 
-      await _dio.post('/invoices/$invoiceId/coverages/hmo', data: data);
+      final response = await _dio.post(
+        '/invoices/$invoiceId/coverages/hmo',
+        data: data,
+      );
+      final body = response.data;
+      if (body is Map) {
+        return BillingInvoiceDetail.fromJson(Map<String, dynamic>.from(body));
+      }
       return await getBillingInvoice(invoiceId);
     } on DioException catch (e) {
       throw Exception(

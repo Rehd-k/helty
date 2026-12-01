@@ -1263,6 +1263,230 @@ final storeMenu = <MenuItem>[
   ),
 ];
 
+/// Read-only desk for the audit department. Mutations stay with finance and CMD.
+final auditDepartmentMenu = <MenuItem>[
+  MenuItem(
+    label: 'Staff activity',
+    icon: Icons.fact_check_outlined,
+    route: SuperAdminAuditLogRoute(),
+    color: DepartmentColors.administration,
+  ),
+  MenuItem(
+    color: DepartmentColors.accountingFinance,
+    label: 'Finance audit',
+    icon: Icons.policy_rounded,
+    route: AccountsAuditLogRoute(),
+    children: [
+      const MenuItem(
+        color: DepartmentColors.accountingFinance,
+        label: 'Audit log',
+        icon: Icons.history_rounded,
+        route: AccountsAuditLogRoute(),
+      ),
+      const MenuItem(
+        color: DepartmentColors.accountingFinance,
+        label: 'Compliance checklist',
+        icon: Icons.verified_user_outlined,
+        route: AccountsComplianceRoute(),
+      ),
+      const MenuItem(
+        color: DepartmentColors.accountingFinance,
+        label: 'Invoice changes',
+        icon: Icons.edit_note_rounded,
+        route: AccountsInvoiceChangesRoute(),
+      ),
+      const MenuItem(
+        color: DepartmentColors.accountingFinance,
+        label: 'Refund history',
+        icon: Icons.undo_rounded,
+        route: AccountsRefundHistoryRoute(),
+      ),
+      const MenuItem(
+        color: DepartmentColors.accountingFinance,
+        label: 'Leak detection',
+        icon: Icons.shield_outlined,
+        route: AccountsLeakDetectionRoute(),
+      ),
+      const MenuItem(
+        color: DepartmentColors.accountingFinance,
+        label: 'Finance staff activity',
+        icon: Icons.people_outline_rounded,
+        route: AccountsStaffActivityRoute(),
+      ),
+    ],
+  ),
+  const MenuItem(
+    color: DepartmentColors.accountingFinance,
+    label: 'Financial reports',
+    icon: Icons.assessment_rounded,
+    route: AccountsFinancialReportsHubRoute(),
+  ),
+  MenuItem(
+    label: 'Hospital reports',
+    icon: Icons.assessment_outlined,
+    route: HospitalReportsHubRoute(),
+    color: DepartmentColors.administration,
+  ),
+  const MenuItem(
+    label: 'Audit & compliance',
+    icon: Icons.fact_check_outlined,
+    route: CMDAuditComplianceRoute(),
+    color: DepartmentColors.administration,
+  ),
+  MenuItem(
+    color: DepartmentColors.pharmacy,
+    label: 'Pharmacy stock',
+    icon: Icons.medication_outlined,
+    route: MedicineInventoryRoute(),
+    children: [
+      MenuItem(
+        color: DepartmentColors.pharmacy,
+        label: 'Medicine inventory',
+        icon: Icons.inventory_2_outlined,
+        route: MedicineInventoryRoute(),
+      ),
+      const MenuItem(
+        color: DepartmentColors.pharmacy,
+        label: 'Pharmacy dashboard',
+        icon: Icons.dashboard_outlined,
+        route: PharmacyDashboardRoute(),
+      ),
+      MenuItem(
+        color: DepartmentColors.pharmacy,
+        label: 'Dispense history',
+        icon: Icons.receipt_long_outlined,
+        route: DispenseHistoryRoute(),
+      ),
+      MenuItem(
+        color: DepartmentColors.pharmacy,
+        label: 'Supply history',
+        icon: Icons.list_alt_outlined,
+        route: SupplyHistoryRoute(),
+      ),
+      const MenuItem(
+        color: DepartmentColors.pharmacy,
+        label: 'Pharmacy reports',
+        icon: Icons.assessment_outlined,
+        route: PharmacyReportsHubRoute(),
+      ),
+      MenuItem(
+        color: DepartmentColors.pharmacy,
+        label: 'Inventory valuation',
+        icon: Icons.warehouse_outlined,
+        route: PharmacyInventoryValuationRoute(),
+      ),
+    ],
+  ),
+  MenuItem(
+    label: 'Store stock',
+    icon: Icons.warehouse_outlined,
+    route: StoreStockRoute(),
+    children: [
+      MenuItem(
+        label: 'Stock on hand',
+        icon: Icons.inventory_2_outlined,
+        route: StoreStockRoute(),
+      ),
+      MenuItem(
+        label: 'Store dashboard',
+        icon: Icons.dashboard_outlined,
+        route: StoreDashboardRoute(),
+      ),
+      MenuItem(
+        label: 'Store items',
+        icon: Icons.category_outlined,
+        route: StoreItemsRoute(),
+      ),
+      MenuItem(
+        label: 'Store analytics',
+        icon: Icons.analytics_outlined,
+        route: StoreAnalyticsRoute(),
+      ),
+      MenuItem(
+        label: 'Consumable analytics',
+        icon: Icons.insights_outlined,
+        route: StoreConsumableAnalyticsRoute(),
+      ),
+    ],
+  ),
+  MenuItem(
+    label: 'Purchases stock',
+    icon: Icons.shopping_bag_outlined,
+    route: PurchasesInventoryRoute(),
+    children: [
+      MenuItem(
+        label: 'Purchases inventory',
+        icon: Icons.inventory_2_outlined,
+        route: PurchasesInventoryRoute(),
+      ),
+      MenuItem(
+        label: 'Purchases dashboard',
+        icon: Icons.dashboard_outlined,
+        route: PurchasesDashboardRoute(),
+      ),
+      MenuItem(
+        label: 'Purchase history',
+        icon: Icons.list_alt_outlined,
+        route: PurchasesPurchaseHistoryRoute(),
+      ),
+      MenuItem(
+        label: 'Transfer history',
+        icon: Icons.receipt_long_outlined,
+        route: PurchasesTransferHistoryRoute(),
+      ),
+      MenuItem(
+        label: 'Requisition history',
+        icon: Icons.history_outlined,
+        route: PurchasesRequisitionHistoryRoute(),
+      ),
+      MenuItem(
+        label: 'Usage history',
+        icon: Icons.history_toggle_off_outlined,
+        route: PurchasesUsageHistoryRoute(),
+      ),
+    ],
+  ),
+  MenuItem(
+    color: DepartmentColors.billing,
+    label: 'Billing review',
+    icon: Icons.receipt_long_outlined,
+    route: BillingDashboardRoute(),
+    children: [
+      MenuItem(
+        color: DepartmentColors.billing,
+        label: 'Billing dashboard',
+        icon: Icons.dashboard_customize_outlined,
+        route: BillingDashboardRoute(),
+      ),
+      MenuItem(
+        color: DepartmentColors.billing,
+        label: 'Pending bills',
+        icon: Icons.pending_actions_outlined,
+        route: PendingBillsRoute(),
+      ),
+      MenuItem(
+        color: DepartmentColors.billing,
+        label: 'Transactions',
+        icon: Icons.list_outlined,
+        route: TransactionsRoute(),
+      ),
+      if (_isHospitalProduct)
+        MenuItem(
+          color: DepartmentColors.billing,
+          label: 'Awaiting clearance',
+          icon: Icons.fact_check_outlined,
+          route: AwaitingBillingClearanceRoute(),
+        ),
+    ],
+  ),
+  MenuItem(
+    label: 'Hospital stock',
+    icon: Icons.inventory_2_outlined,
+    route: const HospitalAssetsRoute(),
+    color: DepartmentColors.administration,
+  ),
+];
+
 final departmentHeadMenu = <MenuItem>[
   MenuItem(
     label: 'Department staff',

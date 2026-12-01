@@ -20,6 +20,9 @@ class Appointment {
     required this.appointmentDate,
     required this.status,
     this.notes,
+    this.reason,
+    this.specialty,
+    this.visitType,
     this.referral,
     this.createdAt,
     this.updatedAt,
@@ -54,6 +57,9 @@ class Appointment {
   final DateTime appointmentDate;
   final String status;
   final String? notes;
+  final String? reason;
+  final String? specialty;
+  final String? visitType;
   final String? referral;
 
   final DateTime? createdAt;
@@ -99,6 +105,32 @@ class Appointment {
     final l = createdByLastName?.trim() ?? '';
     final name = '$f $l'.trim();
     return name.isEmpty ? null : name;
+  }
+
+  String? get specialtyLabel {
+    final raw = specialty?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    return raw
+        .split('_')
+        .where((part) => part.isNotEmpty)
+        .map(
+          (part) =>
+              '${part[0].toUpperCase()}${part.substring(1).toLowerCase()}',
+        )
+        .join(' ');
+  }
+
+  String? get visitTypeLabel {
+    switch (visitType?.trim().toUpperCase()) {
+      case 'IN_PERSON':
+        return 'In person';
+      case 'TELEMEDICINE':
+        return 'Telemedicine';
+      default:
+        final raw = visitType?.trim();
+        if (raw == null || raw.isEmpty) return null;
+        return raw;
+    }
   }
 
   /// Last updater display from nested `updatedBy`. Null when missing.
@@ -185,8 +217,11 @@ class Appointment {
       staffLastName: sl,
       appointmentDate: parsed ?? DateTime.fromMillisecondsSinceEpoch(0),
       status: (json['status'] ?? 'UNKNOWN').toString(),
-      notes: json['notes'] as String?,
-      referral: json['referral'] as String?,
+      notes: _nullableText(json['notes']),
+      reason: _nullableText(json['reason']),
+      specialty: _nullableText(json['specialty']),
+      visitType: _nullableText(json['visitType']),
+      referral: _nullableText(json['referral']),
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString())
           : null,
@@ -212,10 +247,19 @@ class Appointment {
         'appointmentDate': appointmentDate.toUtc().toIso8601String(),
         'status': status,
         if (notes != null) 'notes': notes,
+        if (reason != null) 'reason': reason,
+        if (specialty != null) 'specialty': specialty,
+        if (visitType != null) 'visitType': visitType,
         if (referral != null) 'referral': referral,
         if (createdAt != null) 'createdAt': createdAt!.toUtc().toIso8601String(),
         if (updatedAt != null) 'updatedAt': updatedAt!.toUtc().toIso8601String(),
         if (createdById != null) 'createdById': createdById,
         if (updatedById != null) 'updatedById': updatedById,
       };
+}
+
+String? _nullableText(dynamic value) {
+  if (value == null) return null;
+  final text = value.toString().trim();
+  return text.isEmpty ? null : text;
 }

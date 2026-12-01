@@ -329,12 +329,13 @@ class _PatientWalletHistoryScreenState
                   child: DataTable2(
                   columnSpacing: 12,
                   horizontalMargin: 12,
-                  minWidth: 900,
+                  minWidth: 1080,
                   columns: const [
                     DataColumn2(label: Text('Date & time'), size: ColumnSize.M),
                     DataColumn2(label: Text('Type'), size: ColumnSize.S),
                     DataColumn2(label: Text('Amount'), size: ColumnSize.S),
                     DataColumn2(label: Text('Reference'), size: ColumnSize.M),
+                    DataColumn2(label: Text('Entered by'), size: ColumnSize.M),
                     DataColumn2(label: Text('Invoice'), size: ColumnSize.S),
                     DataColumn2(label: Text('Actions'), size: ColumnSize.M),
                   ],
@@ -343,6 +344,7 @@ class _PatientWalletHistoryScreenState
                       const DataRow2(
                         cells: [
                           DataCell(Text('No transactions for this page')),
+                          DataCell(Text('')),
                           DataCell(Text('')),
                           DataCell(Text('')),
                           DataCell(Text('')),
@@ -378,6 +380,13 @@ class _PatientWalletHistoryScreenState
                           ),
                           DataCell(
                             Text(walletReferenceLabel(txn.reference)),
+                          ),
+                          DataCell(
+                            Text(
+                              txn.createdByName?.trim().isNotEmpty == true
+                                  ? txn.createdByName!.trim()
+                                  : '—',
+                            ),
                           ),
                           DataCell(
                             Text(txn.invoice?.invoiceID ?? '—'),

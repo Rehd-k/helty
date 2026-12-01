@@ -2,6 +2,8 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/core/responsive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:helty/src/accounts/auth/accounting_permissions.dart';
+import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/src/store/models/store_models.dart';
 import 'package:helty/src/store/providers/store_providers.dart';
 
@@ -22,6 +24,7 @@ class _StoreItemsScreenState extends ConsumerState<StoreItemsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final readOnly = isAuditDepartment(ref.watch(authProvider).staff);
     final categoriesAsync = ref.watch(storeCategoriesFutureProvider);
     final itemsParams = StoreItemsParams(
       categoryId: _filterCategoryId,
@@ -210,20 +213,24 @@ class _StoreItemsScreenState extends ConsumerState<StoreItemsScreen> {
                                     ? theme.colorScheme.primaryContainer
                                     : theme.colorScheme.surfaceContainerHighest,
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.edit_rounded),
-                                onPressed: () {
+                              if (!readOnly)
+                                IconButton(
+                                  icon: const Icon(Icons.edit_rounded),
+                                  onPressed: () {
+                                    final list =
+                                        categoriesAsync.value?.data ?? [];
+                                    _showEditItem(context, ref, item, list);
+                                  },
+                                ),
+                            ],
+                          ),
+                          onTap: readOnly
+                              ? null
+                              : () {
                                   final list =
                                       categoriesAsync.value?.data ?? [];
                                   _showEditItem(context, ref, item, list);
                                 },
-                              ),
-                            ],
-                          ),
-                          onTap: () {
-                            final list = categoriesAsync.value?.data ?? [];
-                            _showEditItem(context, ref, item, list);
-                          },
                         ),
                       );
                     },
@@ -234,7 +241,9 @@ class _StoreItemsScreenState extends ConsumerState<StoreItemsScreen> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: readOnly
+          ? null
+          : FloatingActionButton.extended(
         onPressed: () {
           final list = categoriesAsync.value?.data ?? [];
           _showCreateItem(context, ref, list);

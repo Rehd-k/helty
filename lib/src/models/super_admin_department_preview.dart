@@ -152,4 +152,11 @@ const List<SuperAdminHubDepartment> kSuperAdminHubDepartments = [
     previewRole: 'cmac',
     previewBannerLabel: 'CMAC',
   ),
+  SuperAdminHubDepartment(
+    category: StaffAccountCategory.audit,
+    tileTitle: 'Audit',
+    previewAccountType: 'audit',
+    previewRole: 'audit_head',
+    previewBannerLabel: 'Audit (Head)',
+  ),
 ];

@@ -23,6 +23,7 @@ enum AccountType {
   front_desk,
   ict,
   janitor,
+  audit,
   cmd,
   cmac,
   super_admin,
@@ -51,6 +52,7 @@ enum AccountType {
     dialysis,
     theatre,
     janitor,
+    audit,
     super_admin,
     display,
   ];
@@ -78,6 +80,7 @@ enum AccountType {
     dialysis => 'Dialysis',
     theatre => 'Theatre',
     janitor => 'Housekeeping',
+    audit => 'Audit',
     super_admin => 'Super Admin',
     display => 'Display',
     staff => 'Staff (legacy)',
@@ -133,6 +136,9 @@ enum AccountType {
       case 'janitor_head':
       case 'housekeeping':
         return AccountType.janitor;
+      case 'auditor':
+      case 'audit_head':
+        return AccountType.audit;
       case 'lab':
         return AccountType.laboratory;
       case 'dialysis':

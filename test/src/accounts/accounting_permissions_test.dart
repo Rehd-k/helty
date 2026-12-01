@@ -67,6 +67,22 @@ void main() {
       expect(canSubmitDailyCashRecon(head), isTrue);
     });
 
+    test('Audit department can view finance records but not change them', () {
+      final auditor = _staff(
+        accountType: AccountType.audit,
+        staffRole: 'AUDITOR',
+      );
+      expect(canAccessAccountsModule(auditor), isTrue);
+      expect(canViewAccountsHeadData(auditor), isTrue);
+      expect(canViewLeakDetection(auditor), isTrue);
+      expect(canViewStaffFinancialActivity(auditor), isTrue);
+      expect(isAccountHead(auditor), isFalse);
+      expect(canApproveFinancialActions(auditor), isFalse);
+      expect(canAcknowledgeCompliance(auditor), isFalse);
+      expect(canPostJournalEntries(auditor), isFalse);
+      expect(canSubmitDailyCashRecon(auditor), isFalse);
+    });
+
     test('Accounting staff can submit cash recon but not head mutations', () {
       expect(canAccessAccountsModule(accountingStaff), isTrue);
       expect(canViewAccountsHeadData(accountingStaff), isFalse);

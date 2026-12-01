@@ -467,6 +467,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return common;
     }
 
+    final isAudit =
+        at == 'audit' || r == 'auditor' || r == 'audit_head';
+    if (isAudit &&
+        (moduleOn(AppModule.administration) ||
+            moduleOn(AppModule.accounting) ||
+            moduleOn(AppModule.pharmacy) ||
+            moduleOn(AppModule.store) ||
+            moduleOn(AppModule.purchases) ||
+            moduleOn(AppModule.billing))) {
+      common.addAll(auditDepartmentMenu);
+      if (usesGenericDepartmentRoster(staff) &&
+          ProductEnvironment.currentProduct == AppProduct.hospital) {
+        common.addAll(departmentHeadMenu);
+      }
+      return common;
+    }
+
     final isFrontDesk =
         at == 'front_desk' ||
         at == 'frontdesk' ||
@@ -2099,10 +2116,11 @@ class _SuperAdminPreviewBanner extends StatelessWidget {
 
 Future<void> _logoutToLoginReplacingStack(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
+  final router = context.router;
   await container.read(authProvider.notifier).logout();
   container.read(paidModuleRequestContextProvider.notifier).state = null;
   container.read(superAdminPreviewProvider.notifier).clear();
-  context.router.replaceAll([LoginRoute()]);
+  router.replaceAll([LoginRoute()]);
 }
 
 class _IconLogoutButton extends StatefulWidget {

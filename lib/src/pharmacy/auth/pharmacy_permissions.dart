@@ -1,3 +1,4 @@
+import '../../accounts/auth/accounting_permissions.dart';
 import '../../models/staff_model.dart';
 import '../../models/super_admin_department_preview.dart';
 import '../../providers/super_admin_preview_provider.dart';
@@ -20,5 +21,6 @@ bool isPharmacyHead(Staff? staff, SuperAdminPreviewState preview) {
 /// Restricted to the head of pharmacy; super admins retain access.
 bool canViewPharmacyFinancialReports(Staff? staff, SuperAdminPreviewState preview) {
   if (staffIsSuperAdmin(staff)) return true;
+  if (isAuditDepartment(staff)) return true;
   return isPharmacyHead(staff, preview);
 }

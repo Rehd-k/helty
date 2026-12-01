@@ -849,6 +849,7 @@ class BillingWalletTransaction {
     this.reference,
     this.invoiceId,
     this.createdById,
+    this.createdByName,
     this.createdAt,
     this.invoice,
   });
@@ -860,6 +861,7 @@ class BillingWalletTransaction {
   final String? reference;
   final String? invoiceId;
   final String? createdById;
+  final String? createdByName;
   final DateTime? createdAt;
   final BillingWalletInvoiceRef? invoice;
 
@@ -869,6 +871,10 @@ class BillingWalletTransaction {
 
   factory BillingWalletTransaction.fromJson(Map<String, dynamic> json) {
     final invoiceRaw = json['invoice'];
+    final createdByRaw = json['createdBy'];
+    final createdByName = createdByRaw is Map
+        ? _staffNameFromMap(Map<String, dynamic>.from(createdByRaw))
+        : '';
     return BillingWalletTransaction(
       id: _asString(json['id']),
       walletId: _asString(json['walletId']),
@@ -877,6 +883,7 @@ class BillingWalletTransaction {
       reference: _nullableString(json['reference']),
       invoiceId: _nullableString(json['invoiceId']),
       createdById: _nullableString(json['createdById']),
+      createdByName: createdByName.isEmpty ? null : createdByName,
       createdAt: _asDate(json['createdAt']),
       invoice: invoiceRaw is Map
           ? BillingWalletInvoiceRef.fromJson(
