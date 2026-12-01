@@ -1923,13 +1923,13 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
       keyboardType: TextInputType.multiline,
       textInputAction: TextInputAction.newline,
       decoration: InputDecoration(
-        labelText: 'Notes',
+        labelText: 'Triage Assessment',
         alignLabelWithHint: true,
         labelStyle: TextStyle(
           fontSize: 12,
           color: colorScheme.onSurfaceVariant,
         ),
-        hintText: 'Optional observations, alerts, or context',
+        hintText: 'Assessment, observations, alerts, or context',
         hintStyle: TextStyle(
           fontSize: 13,
           color: colorScheme.onSurface.withValues(alpha: 0.4),

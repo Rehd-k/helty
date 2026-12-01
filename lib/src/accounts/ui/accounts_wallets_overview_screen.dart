@@ -16,16 +16,46 @@ import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/providers/auth_provider.dart';
 
 @RoutePage()
-class AccountsWalletsOverviewScreen extends ConsumerWidget {
+class AccountsWalletsOverviewScreen extends ConsumerStatefulWidget {
   const AccountsWalletsOverviewScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AccountsWalletsOverviewScreen> createState() =>
+      _AccountsWalletsOverviewScreenState();
+}
+
+class _AccountsWalletsOverviewScreenState
+    extends ConsumerState<AccountsWalletsOverviewScreen> {
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  List<AccountsWalletSummaryRow> _filtered(List<AccountsWalletSummaryRow> rows) {
+    final q = _searchCtrl.text.trim().toLowerCase();
+    if (q.isEmpty) return rows;
+    return rows.where((r) {
+      final haystack = [
+        r.patientName,
+        r.chartNumber,
+        r.phoneNumber,
+        r.patientId,
+      ].whereType<String>().join(' ').toLowerCase();
+      return haystack.contains(q);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     if (!canAccessAccountsModule(ref.watch(authProvider).staff)) {
       return const AccountsAccessDenied(title: 'Patient wallets');
     }
     final async = ref.watch(accountsWalletsSummaryProvider);
     final fmt = accountsNairaFormat();
+    final query = _searchCtrl.text.trim();
 
     return AccountsAsyncScaffold<AccountsWalletsSummary>(
       title: 'Patient wallets overview',
@@ -35,8 +65,12 @@ class AccountsWalletsOverviewScreen extends ConsumerWidget {
       onRetry: () => ref.invalidate(accountsWalletsSummaryProvider),
       builder: (context, data) {
         if (data.rows.isEmpty && data.totalFloat == 0) {
-          return const AccountsEmptyState(title: 'No Patient wallets summary', subtitle: 'No records for the selected filters.');
+          return const AccountsEmptyState(
+            title: 'No Patient wallets summary',
+            subtitle: 'No records for the selected filters.',
+          );
         }
+        final rows = _filtered(data.rows);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -54,52 +88,92 @@ class AccountsWalletsOverviewScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _searchCtrl,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Search name, hospital ID, or phone',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.clear),
+                      ),
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 12),
             Text(
-              'Tap a row to view wallet history',
+              rows.isEmpty
+                  ? 'No wallets match "$query"'
+                  : 'Tap a row to view wallet history',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: AccountsDataTableBox(
-                child: DataTable2(
-                columns: const [
-                  DataColumn2(label: Text('Patient'), size: ColumnSize.L),
-                  DataColumn2(label: Text('Balance'), size: ColumnSize.S),
-                  DataColumn2(label: Text('Transactions'), size: ColumnSize.S),
-                  DataColumn2(label: Text('Last activity'), size: ColumnSize.S),
-                  DataColumn2(label: Text(''), size: ColumnSize.S),
-                ],
-                rows: [
-                  for (final r in data.rows)
-                    DataRow2(
-                      onTap: r.patientId.trim().isEmpty
-                          ? null
-                          : () => context.router.push(
-                              PatientWalletHistoryRoute(
-                                patientUuid: r.patientId,
-                                patientName: r.patientName,
-                              ),
+              child: rows.isEmpty
+                  ? const SizedBox.shrink()
+                  : AccountsDataTableBox(
+                      child: DataTable2(
+                        columns: const [
+                          DataColumn2(
+                            label: Text('Patient'),
+                            size: ColumnSize.L,
+                          ),
+                          DataColumn2(
+                            label: Text('Balance'),
+                            size: ColumnSize.S,
+                          ),
+                          DataColumn2(
+                            label: Text('Transactions'),
+                            size: ColumnSize.S,
+                          ),
+                          DataColumn2(
+                            label: Text('Last activity'),
+                            size: ColumnSize.S,
+                          ),
+                          DataColumn2(label: Text(''), size: ColumnSize.S),
+                        ],
+                        rows: [
+                          for (final r in rows)
+                            DataRow2(
+                              onTap: r.patientId.trim().isEmpty
+                                  ? null
+                                  : () => context.router.push(
+                                      PatientWalletHistoryRoute(
+                                        patientUuid: r.patientId,
+                                        patientName: r.patientName,
+                                      ),
+                                    ),
+                              cells: [
+                                DataCell(Text(r.patientName)),
+                                DataCell(Text(fmt.format(r.balance))),
+                                DataCell(Text('${r.transactionCount}')),
+                                DataCell(
+                                  Text(
+                                    r.lastTransactionAt != null
+                                        ? DateFormatter.dateTimeWithSeconds(
+                                            r.lastTransactionAt!,
+                                          )
+                                        : '—',
+                                  ),
+                                ),
+                                const DataCell(Icon(Icons.chevron_right)),
+                              ],
                             ),
-                      cells: [
-                        DataCell(Text(r.patientName)),
-                        DataCell(Text(fmt.format(r.balance))),
-                        DataCell(Text('${r.transactionCount}')),
-                        DataCell(Text(
-                          r.lastTransactionAt != null
-                              ? DateFormatter.dateTimeWithSeconds(
-                                  r.lastTransactionAt!,
-                                )
-                              : '—',
-                        )),
-                        const DataCell(Icon(Icons.chevron_right)),
-                      ],
+                        ],
+                      ),
                     ),
-                ],
-              ),
-            ),
             ),
           ],
         );

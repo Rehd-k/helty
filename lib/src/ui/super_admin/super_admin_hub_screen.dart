@@ -22,8 +22,8 @@ class SuperAdminHubScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Create database backup'),
         content: const Text(
-          'Create a gzipped database backup on the server now? '
-          'This can take a while on large databases.',
+          'Create a backup of the database and uploaded files on the server now? '
+          'This can take a while.',
         ),
         actions: [
           TextButton(
@@ -41,7 +41,7 @@ class SuperAdminHubScreen extends ConsumerWidget {
 
     final messenger = ScaffoldMessenger.of(context);
     messenger.showSnackBar(
-      const SnackBar(content: Text('Creating database backupâ€¦')),
+      const SnackBar(content: Text('Creating backup…')),
     );
     try {
       final result = await DbBackupService().createBackup();
@@ -153,7 +153,7 @@ class SuperAdminHubScreen extends ConsumerWidget {
                       _HubCard(
                         title: 'Create database backup',
                         subtitle:
-                            'Write a dated gzipped backup on the server. '
+                            'Saves the database and uploaded files on the server. '
                             'Nightly backups run at 11:59 PM.',
                         icon: Icons.backup_outlined,
                         onTap: () => _createDbBackup(context),

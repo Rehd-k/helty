@@ -431,6 +431,39 @@ class _DoctorEncounterViewScreenState
     }
   }
 
+  /// Newest measurements, keeping a triage assessment written on an earlier row.
+  PatientVitalsModel _vitalsWithTriageNotes(List<PatientVitalsModel> list) {
+    final latest = list.first;
+    if (latest.notes?.trim().isNotEmpty == true) return latest;
+    for (final vitals in list.skip(1)) {
+      final notes = vitals.notes?.trim();
+      if (notes == null || notes.isEmpty) continue;
+      return PatientVitalsModel(
+        id: latest.id,
+        patientId: latest.patientId,
+        encounterId: latest.encounterId,
+        systolic: latest.systolic,
+        diastolic: latest.diastolic,
+        temperature: latest.temperature,
+        height: latest.height,
+        weight: latest.weight,
+        bmi: latest.bmi,
+        respRate: latest.respRate,
+        pulseRate: latest.pulseRate,
+        spo2: latest.spo2,
+        painScore: latest.painScore,
+        bloodGlucose: latest.bloodGlucose,
+        notes: notes,
+        recordedBy: latest.recordedBy,
+        recordedByNurseId: latest.recordedByNurseId,
+        recordedAt: latest.recordedAt,
+        createdAt: latest.createdAt,
+        updatedAt: latest.updatedAt,
+      );
+    }
+    return latest;
+  }
+
   /// Loads triage vitals when not passed via route (ED board, outpatient list, etc.).
   Future<void> _loadVitalsByEncounter() async {
     try {
@@ -439,7 +472,7 @@ class _DoctorEncounterViewScreenState
       );
       if (!mounted || list.isEmpty) return;
       list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      setState(() => _patientVitals = list.first);
+      setState(() => _patientVitals = _vitalsWithTriageNotes(list));
     } catch (_) {
       // Vitals are optional on examination; ignore fetch errors.
     }

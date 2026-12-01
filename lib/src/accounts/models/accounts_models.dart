@@ -951,6 +951,8 @@ class AccountsWalletSummaryRow {
     required this.balance,
     required this.lastTransactionAt,
     required this.transactionCount,
+    this.chartNumber,
+    this.phoneNumber,
   });
 
   final String patientId;
@@ -958,6 +960,8 @@ class AccountsWalletSummaryRow {
   final double balance;
   final DateTime? lastTransactionAt;
   final int transactionCount;
+  final String? chartNumber;
+  final String? phoneNumber;
 
   factory AccountsWalletSummaryRow.fromJson(Map<String, dynamic> json) {
     return AccountsWalletSummaryRow(
@@ -966,6 +970,8 @@ class AccountsWalletSummaryRow {
       balance: _toDouble(json['balance']),
       lastTransactionAt: _parseDate(json['lastTransactionAt']),
       transactionCount: (json['transactionCount'] as num?)?.toInt() ?? 0,
+      chartNumber: json['chartNumber']?.toString(),
+      phoneNumber: json['phoneNumber']?.toString(),
     );
   }
 }

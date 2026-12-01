@@ -8,6 +8,7 @@ import 'package:helty/src/doctor/encounter/questionnaire/encounter_question_mode
 import 'package:helty/src/doctor/encounter/questionnaire/encounter_questionnaire_section.dart';
 import 'package:helty/src/doctor/encounter/questionnaire/examination_questionnaire_defs.dart';
 import 'package:helty/src/doctor/encounter/widgets/encounter_tab_scroll_shell.dart';
+import 'package:helty/src/doctor/encounter/widgets/triage_assessment_panel.dart';
 import 'package:helty/src/nurses/inpatients/widgets/inpatient_chart_table.dart';
 import 'package:helty/src/nurses/inpatients/widgets/inpatient_metrics.dart';
 import 'package:helty/src/widgets/helty_surface.dart';
@@ -37,6 +38,7 @@ class _DoctorEncounterExaminationTabState
   bool _loading = false;
   bool _loaded = false;
   Map<String, String?> _vitals = {};
+  String? _triageAssessment;
   bool _initialLoadScheduled = false;
   int _lastReloadGeneration = 0;
 
@@ -86,8 +88,15 @@ class _DoctorEncounterExaminationTabState
       if (v.weight != null) 'Weight': '${v.weight} kg',
       if (v.bmi != null) 'BMI': v.bmi!.toStringAsFixed(1),
     };
-    if (_mapEquals(_vitals, next)) return;
-    setState(() => _vitals = next);
+    final notes = v.notes?.trim();
+    final nextAssessment = (notes == null || notes.isEmpty) ? null : notes;
+    if (_mapEquals(_vitals, next) && _triageAssessment == nextAssessment) {
+      return;
+    }
+    setState(() {
+      _vitals = next;
+      _triageAssessment = nextAssessment;
+    });
   }
 
   bool _mapEquals(Map<String, String?> a, Map<String, String?> b) {
@@ -247,6 +256,7 @@ class _DoctorEncounterExaminationTabState
             ),
             const SizedBox(height: 10),
           ],
+          TriageAssessmentPanel(assessment: _triageAssessment),
           if (_vitals.isNotEmpty) ...[
             Wrap(
               spacing: 8,
