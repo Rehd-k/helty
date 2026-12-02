@@ -290,6 +290,4 @@ class PatientLoginCodePage {
 
   final String delivery;
   final List<PatientLoginCodeRow> items;
-
-  bool get showsCodes => delivery != 'phone';
 }

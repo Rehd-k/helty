@@ -112,7 +112,7 @@ class _PatientLoginCodesScreenState
       );
     }
 
-    final phoneOnly = _delivery == 'phone';
+    final alsoSentToPatient = _delivery == 'phone' || _delivery == 'both';
 
     return Scaffold(
       appBar: AppBar(title: const Text('App login codes')),
@@ -122,8 +122,8 @@ class _PatientLoginCodesScreenState
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Text(
-              phoneOnly
-                  ? 'Codes are sent to the patient by SMS or WhatsApp. This list shows who requested one.'
+              alsoSentToPatient
+                  ? 'The code is listed here for the front desk and was also sent to the patient. It expires 10 minutes after it is requested.'
                   : 'Read the code to the patient. It expires 10 minutes after it is requested.',
             ),
           ),
@@ -178,8 +178,8 @@ class _PatientLoginCodesScreenState
                                       row.purposeLabel,
                                       if (expires.isNotEmpty) 'Expires $expires',
                                       if (row.code != null) 'Code ${row.code}',
-                                      if (row.code == null && row.sentToPhone)
-                                        'Sent to the patient\'s phone',
+                                      if (row.sentToPhone)
+                                        'Also sent to the patient',
                                     ].join('\n'),
                                   ),
                                   isThreeLine: true,
