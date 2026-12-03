@@ -1,3 +1,5 @@
+import '../../core/utils/patient_display_name.dart';
+
 enum EmergencyRequestStatus {
   submitted('SUBMITTED', 'Submitted'),
   acknowledged('ACKNOWLEDGED', 'Acknowledged'),
@@ -43,7 +45,7 @@ class EmergencyRequestPatient {
         .where((e) => e.isNotEmpty)
         .toList();
     if (parts.isEmpty) return patientId ?? id;
-    return parts.join(' ');
+    return displayedPersonName(parts.join(' '));
   }
 
   factory EmergencyRequestPatient.fromJson(Map<String, dynamic> json) {
@@ -76,7 +78,7 @@ class EmergencyRequestResponder {
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
         .toList();
-    return parts.isEmpty ? 'ED staff' : parts.join(' ');
+    return parts.isEmpty ? 'ED staff' : displayedPersonName(parts.join(' '));
   }
 
   factory EmergencyRequestResponder.fromJson(Map<String, dynamic> json) {

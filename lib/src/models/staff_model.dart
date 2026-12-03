@@ -1,5 +1,6 @@
 // ignore_for_file: constant_identifier_names
 
+import '../core/utils/patient_display_name.dart';
 import '../nursing/ward_matching.dart';
 import 'staff_attribution.dart';
 
@@ -215,7 +216,7 @@ class Staff {
   final String? createdByName;
   final String? updatedByName;
 
-  String get fullName => '$firstName $lastName';
+  String get fullName => displayedPersonName('$firstName $lastName');
 
   bool get hasActivePasswordResetCode =>
       passwordResetCode != null && passwordResetCode!.trim().isNotEmpty;

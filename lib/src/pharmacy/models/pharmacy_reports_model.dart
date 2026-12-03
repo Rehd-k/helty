@@ -1,4 +1,5 @@
 import 'package:helty/src/core/utils/api_decimal.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 
 /// Executive KPI summary for the head of pharmacy.
 /// Backed by `GET /pharmacy/dashboard/head-summary`.
@@ -270,7 +271,7 @@ class PharmacySalesDetailRow {
       lineCogs: tryParseApiDecimal(json['lineCogs']),
       lineProfit: tryParseApiDecimal(json['lineProfit']),
       profitUnknown: profitUnknown,
-      patientName: json['patientName']?.toString() ?? '',
+      patientName: displayedPersonName(json['patientName']?.toString() ?? ''),
       payerType: json['payerType']?.toString() ?? '',
       dispensaryName: json['dispensaryName']?.toString() ?? '',
       dispensedByName: json['dispensedByName']?.toString() ?? '',

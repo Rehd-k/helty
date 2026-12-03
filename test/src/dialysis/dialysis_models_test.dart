@@ -38,7 +38,7 @@ void main() {
       final session = DialysisSession.fromJson(json);
       expect(session.id, 'session-1');
       expect(session.status, DialysisSessionStatus.inProgress);
-      expect(session.patient?.displayName, 'Jane Doe');
+      expect(session.patient?.displayName, 'JANE DOE');
       expect(session.service?.name, 'Haemodialysis Session');
       expect(session.consumables.length, 1);
       expect(session.consumables.first.consumable?.name, 'Dialysis Filter');

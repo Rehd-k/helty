@@ -88,12 +88,6 @@ class ReceiptEscposService {
     return _sanitizeEscPosText(formatted);
   }
 
-  /// Capitalizes the first letter of a string.
-  static String _capitalize(String s) {
-    if (s.isEmpty) return s;
-    return s[0].toUpperCase() + s.substring(1).toLowerCase();
-  }
-
   static String _patientNameFromPersonMap(Map<String, dynamic> m) {
     return patientDisplayNameFromJson(m, unknownFallback: '');
   }
@@ -102,10 +96,10 @@ class ReceiptEscposService {
     final first = m['firstName']?.toString().trim() ?? '';
     final last = (m['surname'] ?? m['lastName'])?.toString().trim() ?? '';
     final fromParts = [first, last].where((s) => s.isNotEmpty).join(' ');
-    if (fromParts.isNotEmpty) return fromParts;
+    if (fromParts.isNotEmpty) return displayedPersonName(fromParts);
     for (final k in ['fullName', 'name', 'displayName', 'userName']) {
       final v = m[k]?.toString().trim() ?? '';
-      if (v.isNotEmpty) return v;
+      if (v.isNotEmpty) return displayedPersonName(v);
     }
     return '';
   }
@@ -113,7 +107,7 @@ class ReceiptEscposService {
   /// [TransactionMap] names + optional nested `patient` / `receivedBy` / `createdBy` from API.
   static String _patientNameFromTransactionMap(Map<String, dynamic> t) {
     final top = t['patientName']?.toString().trim() ?? '';
-    if (top.isNotEmpty) return _sanitizeEscPosText(top);
+    if (top.isNotEmpty) return _sanitizeEscPosText(displayedPersonName(top));
     final p = t['patient'];
     if (p is Map) {
       return _sanitizeEscPosText(
@@ -133,7 +127,7 @@ class ReceiptEscposService {
       'userName',
     ]) {
       final s = t[k]?.toString().trim() ?? '';
-      if (s.isNotEmpty) return _sanitizeEscPosText(s);
+      if (s.isNotEmpty) return _sanitizeEscPosText(displayedPersonName(s));
     }
     for (final k in [
       'receivedBy',
@@ -156,15 +150,12 @@ class ReceiptEscposService {
   }
 
   /// [fromPayBillSnapshot] uses first+last; [fromTransactionMap] may put the full
-  /// name in [firstName] only — do not run [_capitalize] on the whole string in that case.
+  /// name in [firstName] only.
   static String _receiptLineStaffName(Map<String, dynamic> staff) {
     final fn = (staff['firstName'] ?? '').toString().trim();
     final ln = (staff['lastName'] ?? '').toString().trim();
-    if (ln.isEmpty) {
-      if (fn.isEmpty) return '';
-      return _sanitizeEscPosText(fn);
-    }
-    return _sanitizeEscPosText('${_capitalize(fn)} ${_capitalize(ln)}'.trim());
+    if (fn.isEmpty && ln.isEmpty) return '';
+    return _sanitizeEscPosText(displayedPersonName('$fn $ln'));
   }
 
   /// Parses [transactionModelToMap]'s ISO string or display [date].

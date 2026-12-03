@@ -12,7 +12,7 @@ void main() {
           'lastName': 'test',
           'staffId': '123456',
         }),
-        'doctor test',
+        'DOCTOR TEST',
       );
     });
 
@@ -26,7 +26,7 @@ void main() {
             'lastName': 'Lovelace',
           },
         }),
-        'Ada Lovelace',
+        'ADA LOVELACE',
       );
     });
   });
@@ -35,7 +35,7 @@ void main() {
     test('returns First Last from nested map', () {
       expect(
         formatStaffName({'firstName': 'Jane', 'lastName': 'Okonkwo'}),
-        'Jane Okonkwo',
+        'JANE OKONKWO',
       );
     });
 
@@ -46,7 +46,7 @@ void main() {
     });
 
     test('falls back to displayName', () {
-      expect(formatStaffName({'displayName': 'Desk Staff'}), 'Desk Staff');
+      expect(formatStaffName({'displayName': 'Desk Staff'}), 'DESK STAFF');
     });
   });
 
@@ -56,7 +56,7 @@ void main() {
         createdByLabel({
           'createdBy': {'firstName': 'Jane', 'lastName': 'Okonkwo'},
         }),
-        'Created by: Jane Okonkwo',
+        'Created by: JANE OKONKWO',
       );
     });
 
@@ -74,7 +74,7 @@ void main() {
           'updatedBy',
           prefix: 'Last updated by',
         ),
-        'Last updated by: Ada Okoro',
+        'Last updated by: ADA OKORO',
       );
       expect(
         staffRefLabel(
@@ -84,7 +84,7 @@ void main() {
           'requestedBy',
           prefix: 'Requested by',
         ),
-        'Requested by: Pat Lee',
+        'Requested by: PAT LEE',
       );
       expect(
         staffRefLabel(
@@ -94,7 +94,7 @@ void main() {
           'reportedBy',
           prefix: 'Reported by',
         ),
-        'Reported by: Sam Ng',
+        'Reported by: SAM NG',
       );
     });
 
@@ -105,7 +105,7 @@ void main() {
           'uploadedBy',
           prefix: 'By',
         ),
-        'By: Nurse A',
+        'By: NURSE A',
       );
     });
   });
@@ -120,7 +120,7 @@ void main() {
       });
 
       expect(ref.id, '49e6edef-2349-482f-8bdc-f05bd114abb1');
-      expect(ref.displayName, 'doctor test');
+      expect(ref.displayName, 'DOCTOR TEST');
     });
 
     test('parses requested nurse from flat requestedByNurse shape', () {
@@ -131,7 +131,7 @@ void main() {
         'staffId': '87565',
       });
 
-      expect(ref.displayName, 'nurse name');
+      expect(ref.displayName, 'NURSE NAME');
     });
   });
 }

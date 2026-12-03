@@ -189,7 +189,9 @@ class InvestigationListRow {
 
   String get resolvedPatientName {
     final printed = patientName?.trim();
-    if (printed != null && printed.isNotEmpty) return printed;
+    if (printed != null && printed.isNotEmpty) {
+      return displayedPersonName(printed);
+    }
     return patient?.displayName ?? '—';
   }
 
@@ -201,7 +203,7 @@ class InvestigationListRow {
       status: json['status']?.toString() ?? '',
       amount: (json['amount'] as num?) ?? 0,
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
-      patientName: json['patientName']?.toString(),
+      patientName: displayedPersonNameOrNull(json['patientName']?.toString()),
       patient: json['patient'] is Map<String, dynamic>
           ? InvestigationPatientRef.fromJson(
               json['patient'] as Map<String, dynamic>,

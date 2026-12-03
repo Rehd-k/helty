@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/paitients/noid_patient.model.dart';
 
 import '../models/consultation_credit_model.dart';
@@ -42,7 +43,7 @@ class SimilarPatientMatch {
       surname?.trim(),
     ].whereType<String>().where((s) => s.isNotEmpty);
     final name = parts.join(' ').trim();
-    return name.isEmpty ? 'Unknown patient' : name;
+    return name.isEmpty ? 'Unknown patient' : displayedPersonName(name);
   }
 
   factory SimilarPatientMatch.fromJson(Map<String, dynamic> json) {

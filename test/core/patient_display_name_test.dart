@@ -10,7 +10,7 @@ void main() {
           otherName: 'Michael',
           surname: 'Doe',
         ),
-        'John Michael Doe',
+        'JOHN MICHAEL DOE',
       );
     });
 
@@ -22,7 +22,7 @@ void main() {
           otherName: 'Grace',
           surname: 'Okafor',
         ),
-        'Mrs Ada Grace Okafor',
+        'MRS ADA GRACE OKAFOR',
       );
     });
 
@@ -33,7 +33,7 @@ void main() {
     test('skips empty parts', () {
       expect(
         formatPatientDisplayName(firstName: 'Jane', surname: 'Smith'),
-        'Jane Smith',
+        'JANE SMITH',
       );
     });
   });
@@ -46,7 +46,7 @@ void main() {
           'surname': 'Doe',
           'patientName': 'Mrs Ada Grace Okafor',
         }),
-        'Mrs Ada Grace Okafor',
+        'MRS ADA GRACE OKAFOR',
       );
     });
 
@@ -58,7 +58,7 @@ void main() {
           'otherName': 'Michael',
           'surname': 'Doe',
         }),
-        'John Michael Doe',
+        'JOHN MICHAEL DOE',
       );
     });
 

@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/nursing_permissions.dart';
@@ -37,8 +38,11 @@ class HubProfileScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _section(context, 'Demographics', [
-                  _row('Title', patient.title),
-                  _row('Full name', '${patient.surname} ${patient.firstName}'),
+                  _row('Title', displayedPersonName(patient.title)),
+                  _row(
+                    'Full name',
+                    displayedPersonName('${patient.surname} ${patient.firstName}'),
+                  ),
                   _row('Hospital no.', patient.patientId),
                   _row('Card no.', patient.cardNo),
                   _row('DOB', DateFormatter.medicalDate(patient.dob)),
@@ -59,7 +63,10 @@ class HubProfileScreen extends ConsumerWidget {
                   _row('Residence', patient.addressOfResidence),
                 ]),
                 _section(context, 'Next of kin', [
-                  _row('Name', patient.nextOfKinName),
+                  _row(
+                    'Name',
+                    displayedPersonName(patient.nextOfKinName ?? ''),
+                  ),
                   _row('Phone', patient.nextOfKinPhone),
                   _row('Relationship', patient.nextOfKinRelationship),
                   _row('Address', patient.nextOfKinAddress),
@@ -81,7 +88,10 @@ class HubProfileScreen extends ConsumerWidget {
                     ),
                   if (patient.createdBy != null &&
                       patient.createdBy!.trim().isNotEmpty)
-                    _row('Created by', patient.createdBy!.trim()),
+                    _row(
+                      'Created by',
+                      displayedPersonName(patient.createdBy!.trim()),
+                    ),
                 ]),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),

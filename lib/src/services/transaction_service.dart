@@ -416,10 +416,10 @@ class TransactionService {
         (j['surname'] as String?)?.trim() ??
         '';
     final fromParts = [first, last].where((s) => s.isNotEmpty).join(' ');
-    if (fromParts.isNotEmpty) return fromParts;
+    if (fromParts.isNotEmpty) return displayedPersonName(fromParts);
     for (final key in ['name', 'fullName', 'displayName', 'userName']) {
       final v = j[key]?.toString().trim() ?? '';
-      if (v.isNotEmpty) return v;
+      if (v.isNotEmpty) return displayedPersonName(v);
     }
     return '';
   }
@@ -466,7 +466,9 @@ class TransactionService {
           j['transactionNumber'] as String? ??
           '',
       patientId: j['patientId'] as String? ?? '',
-      patientName: j['patientName'] as String? ?? _patientName(patient),
+      patientName: displayedPersonName(
+        j['patientName'] as String? ?? _patientName(patient),
+      ),
       status: _parseStatus(
         j['status'] is String
             ? j['status'] as String
@@ -623,7 +625,7 @@ class TransactionService {
         if (v == null) continue;
         final s = v.toString().trim();
         if (s.isNotEmpty) {
-          patientName = s;
+          patientName = displayedPersonName(s);
           break;
         }
       }

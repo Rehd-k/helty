@@ -33,6 +33,41 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Drop a previously installed service worker, then reload once so this
+    // visit is not still served by that worker.
+    (function () {
+      function start() {
+        var script = document.createElement('script');
+        script.src = 'flutter_bootstrap.js';
+        script.async = true;
+        document.body.appendChild(script);
+      }
+      if (!('serviceWorker' in navigator)) {
+        start();
+        return;
+      }
+      var alreadyReset = false;
+      try { alreadyReset = sessionStorage.getItem('helty_sw_reset') === '1'; } catch (e) {}
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        if (!regs.length || alreadyReset) {
+          try { sessionStorage.removeItem('helty_sw_reset'); } catch (e) {}
+          start();
+          return;
+        }
+        return Promise.all(regs.map(function (reg) { return reg.unregister(); })).then(function () {
+          var clear = window.caches
+            ? caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+              })
+            : Promise.resolve();
+          return clear.then(function () {
+            try { sessionStorage.setItem('helty_sw_reset', '1'); } catch (e) {}
+            window.location.reload();
+          });
+        });
+      }).catch(start);
+    })();
+  </script>
 </body>
 </html>

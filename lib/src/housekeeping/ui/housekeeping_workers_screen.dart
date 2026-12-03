@@ -1,5 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:helty/src/core/utils/person_name_input.dart';
 
 import '../models/housekeeping_models.dart';
 import '../services/housekeeping_api_service.dart';
@@ -64,10 +65,14 @@ class _HousekeepingWorkersScreenState extends State<HousekeepingWorkersScreen> {
           children: [
             TextField(
               controller: first,
+              textCapitalization: TextCapitalization.characters,
+              inputFormatters: const [UpperCasePersonNameFormatter()],
               decoration: const InputDecoration(labelText: 'First name'),
             ),
             TextField(
               controller: last,
+              textCapitalization: TextCapitalization.characters,
+              inputFormatters: const [UpperCasePersonNameFormatter()],
               decoration: const InputDecoration(labelText: 'Last name'),
             ),
             TextField(

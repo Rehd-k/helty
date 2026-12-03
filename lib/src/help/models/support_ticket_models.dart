@@ -1,3 +1,5 @@
+import '../../core/utils/patient_display_name.dart';
+
 /// Requester / staff snapshot on a ticket (`createdBy` from API).
 class TicketRequester {
   const TicketRequester({
@@ -12,7 +14,7 @@ class TicketRequester {
   final String firstName;
   final String lastName;
 
-  String get fullName => '$firstName $lastName'.trim();
+  String get fullName => displayedPersonName('$firstName $lastName');
 
   static TicketRequester? tryParse(dynamic raw) {
     if (raw is! Map) return null;

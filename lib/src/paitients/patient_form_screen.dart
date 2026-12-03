@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:states_and_capitals/states_and_capitals.dart' as sac;
 
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
+import 'package:helty/src/core/utils/person_name_input.dart';
 import '../models/hmo_models.dart';
 import '../models/ward_models.dart';
 import '../services/hmo_service.dart';
@@ -105,9 +107,15 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
     final p = widget.patient;
     _cardNoController = TextEditingController(text: p?.cardNo ?? '');
     _titleController = TextEditingController(text: p?.title ?? '');
-    _surnameController = TextEditingController(text: p?.surname);
-    _firstNameController = TextEditingController(text: p?.firstName);
-    _otherNameController = TextEditingController(text: p?.otherName ?? '');
+    _surnameController = TextEditingController(
+      text: displayedPersonName(p?.surname ?? ''),
+    );
+    _firstNameController = TextEditingController(
+      text: displayedPersonName(p?.firstName ?? ''),
+    );
+    _otherNameController = TextEditingController(
+      text: displayedPersonName(p?.otherName ?? ''),
+    );
     _dobController = TextEditingController(
       text: p?.dob.toIso8601String().split('T').first ?? '',
     );
@@ -131,7 +139,7 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
     );
     _professionController = TextEditingController(text: p?.profession ?? '');
     _nextOfKinNameController = TextEditingController(
-      text: p?.nextOfKinName ?? '',
+      text: displayedPersonName(p?.nextOfKinName ?? ''),
     );
     _nextOfKinPhoneController = TextEditingController(
       text: p?.nextOfKinPhone ?? '',
@@ -879,16 +887,22 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
                         _firstNameController,
                         'First Name *',
                         required: true,
+                        personName: true,
                         readOnly: widget.patient?.lockNames ?? false,
                       ),
                       _buildTextField(
                         _surnameController,
                         'Surname *',
                         required: true,
+                        personName: true,
                         readOnly: widget.patient?.lockNames ?? false,
                       ),
 
-                      _buildTextField(_otherNameController, 'Other Name'),
+                      _buildTextField(
+                        _otherNameController,
+                        'Other Name',
+                        personName: true,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -964,7 +978,11 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
                     title: 'Next of Kin',
                     leadingIcon: Icons.family_restroom_outlined,
                     children: [
-                      _buildTextField(_nextOfKinNameController, 'Name'),
+                      _buildTextField(
+                        _nextOfKinNameController,
+                        'Name',
+                        personName: true,
+                      ),
                       _buildTextField(_nextOfKinPhoneController, 'Phone'),
                       _buildTextField(_nextOfKinAddressController, 'Address'),
                       _buildTextField(
@@ -1174,11 +1192,18 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
     bool required = false,
     TextInputType keyboardType = TextInputType.text,
     bool readOnly = false,
+    bool personName = false,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       readOnly: readOnly,
+      textCapitalization: personName
+          ? TextCapitalization.characters
+          : TextCapitalization.none,
+      inputFormatters: personName
+          ? const [UpperCasePersonNameFormatter()]
+          : null,
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),

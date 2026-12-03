@@ -1,5 +1,6 @@
 // Models for GET /frontdesk/dashboard/summary and GET /frontdesk/dashboard/queue.
 
+import '../core/utils/patient_display_name.dart';
 import '../core/utils/patient_initials.dart';
 
 class FrontdeskDashboardSummary {
@@ -84,7 +85,7 @@ class FrontdeskQueueDoctor {
   final String firstName;
   final String lastName;
 
-  String get displayName => '$firstName $lastName';
+  String get displayName => displayedPersonName('$firstName $lastName');
 
   factory FrontdeskQueueDoctor.fromJson(Map<String, dynamic> json) =>
       FrontdeskQueueDoctor(
@@ -142,7 +143,7 @@ class FrontdeskQueueRow {
     return FrontdeskQueueRow(
       id: json['id'] as String,
       patientId: json['patientId'] as String,
-      patientName: json['patientName'] as String? ?? '',
+      patientName: displayedPersonName(json['patientName'] as String? ?? ''),
       time: DateTime.parse(json['time'] as String),
       doctor: doctorJson is Map<String, dynamic>
           ? FrontdeskQueueDoctor.fromJson(doctorJson)

@@ -1,3 +1,4 @@
+import '../core/utils/patient_display_name.dart';
 import '../core/utils/patient_initials.dart';
 import 'consultation_credit_model.dart';
 import 'consultation_credit_utils.dart';
@@ -129,8 +130,8 @@ class InvoiceByServiceCategoryRow {
 
     final combinedName = '$firstName $surname'.trim();
     final patientName = (printed != null && printed.isNotEmpty)
-        ? printed
-        : (combinedName.isNotEmpty ? combinedName : '—');
+        ? displayedPersonName(printed)
+        : (combinedName.isNotEmpty ? displayedPersonName(combinedName) : '—');
 
     final dtString =
         json['date']?.toString() ??

@@ -1,3 +1,4 @@
+import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/printing/pdf/org_pdf_logo.dart';
 import 'package:helty/src/printing/pdf/report_template_preference.dart';
 import 'package:helty/src/radiology/models/radiology_models.dart';
@@ -17,6 +18,18 @@ Future<List<int>> buildRadiologyOrderReportPdf(
   final orderDateStr = order.createdAt != null && order.createdAt!.isNotEmpty
       ? order.createdAt!.split('T').first
       : '—';
+  final collectedAt = order.createdAt == null
+      ? null
+      : DateTime.tryParse(order.createdAt!);
+  final collectionDate = collectedAt == null
+      ? orderDateStr
+      : DateFormatter.dateTime24(collectedAt);
+  final patient = order.patient;
+  final age = DateFormatter.patientAgeLabel(
+    dob: patient?.dob,
+    ageYears: patient?.ageYears,
+  );
+  final sex = patient?.gender?.trim();
 
   pw.Widget pdfOrderStatusPill(RadiologyOrderStatus status) {
     final colors = _radiologyOrderPdfColors(status);
@@ -71,6 +84,9 @@ Future<List<int>> buildRadiologyOrderReportPdf(
                   emphasize: true,
                 ),
                 theme.kv('Patient ID', order.patient?.id ?? order.patientId),
+                theme.kv('Age', age ?? '—'),
+                if (sex != null && sex.isNotEmpty) theme.kv('Sex', sex),
+                theme.kv('Collection Date', collectionDate),
                 theme.kv('Order date', orderDateStr),
                 theme.kv('Report date', generatedStr),
               ],

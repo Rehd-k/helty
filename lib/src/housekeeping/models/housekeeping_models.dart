@@ -1,3 +1,5 @@
+import '../../core/utils/patient_display_name.dart';
+
 enum HousekeepingAreaKind {
   room('ROOM', 'Room'),
   ward('WARD', 'Ward'),
@@ -56,7 +58,7 @@ class HousekeepingWorker {
   final String? notes;
   final List<HousekeepingArea> areas;
 
-  String get fullName => '$firstName $lastName';
+  String get fullName => displayedPersonName('$firstName $lastName');
 
   factory HousekeepingWorker.fromJson(Map<String, dynamic> json) {
     final assignments = json['assignments'];
@@ -134,7 +136,9 @@ class HousekeepingShiftEntry {
       workerId: json['workerId']?.toString() ?? worker?['id']?.toString() ?? '',
       workerName: worker == null
           ? ''
-          : '${worker['firstName'] ?? ''} ${worker['lastName'] ?? ''}'.trim(),
+          : displayedPersonName(
+              '${worker['firstName'] ?? ''} ${worker['lastName'] ?? ''}',
+            ),
       shiftType: json['shiftType']?.toString() ?? '',
       shiftDate: DateTime.tryParse(json['shiftDate']?.toString() ?? '') ??
           DateTime.now(),
@@ -176,7 +180,9 @@ class HousekeepingSupplyLog {
       note: json['note']?.toString(),
       workerName: worker == null
           ? null
-          : '${worker['firstName'] ?? ''} ${worker['lastName'] ?? ''}'.trim(),
+          : displayedPersonName(
+              '${worker['firstName'] ?? ''} ${worker['lastName'] ?? ''}',
+            ),
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
     );
   }

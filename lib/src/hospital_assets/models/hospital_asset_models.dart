@@ -1,3 +1,5 @@
+import '../../core/utils/patient_display_name.dart';
+
 enum HospitalAssetKind {
   equipment('EQUIPMENT', 'Equipment'),
   machinery('MACHINERY', 'Machinery'),
@@ -178,8 +180,9 @@ class HospitalAssetLog {
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
       createdByName: createdBy == null
           ? null
-          : '${createdBy['firstName'] ?? ''} ${createdBy['lastName'] ?? ''}'
-                .trim(),
+          : displayedPersonName(
+              '${createdBy['firstName'] ?? ''} ${createdBy['lastName'] ?? ''}',
+            ),
     );
   }
 }
@@ -210,7 +213,9 @@ class HospitalAssetAccessGrant {
       staffId: json['staffId']?.toString() ?? staff?['id']?.toString() ?? '',
       staffName: staff == null
           ? ''
-          : '${staff['firstName'] ?? ''} ${staff['lastName'] ?? ''}'.trim(),
+          : displayedPersonName(
+              '${staff['firstName'] ?? ''} ${staff['lastName'] ?? ''}',
+            ),
       canView: json['canView'] == true,
       canLog: json['canLog'] == true,
       accountType: json['accountType']?.toString() ?? '',

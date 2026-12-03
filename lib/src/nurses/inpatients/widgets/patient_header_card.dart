@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/core/widgets/patient_avatar.dart';
 import 'package:helty/src/helper/theme.dart';
 import 'package:helty/src/nurses/inpatients/widgets/inpatient_layout_constants.dart';
@@ -86,7 +87,7 @@ class PatientHeaderCard extends StatelessWidget {
           avatarUrl: avatarUrl,
           firstName: firstName,
           surname: surname,
-          displayName: patientName,
+          displayName: displayedPersonName(patientName),
           size: avatarSize,
           backgroundColor: InpatientMetrics.iconPurple,
           foregroundColor: Colors.white,
@@ -99,7 +100,7 @@ class PatientHeaderCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               HeltyEllipsisText(
-                text: patientName,
+                text: displayedPersonName(patientName),
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: cs.onSurface,
@@ -144,7 +145,7 @@ class PatientHeaderCard extends StatelessWidget {
           avatarUrl: avatarUrl,
           firstName: firstName,
           surname: surname,
-          displayName: patientName,
+          displayName: displayedPersonName(patientName),
           size: 40,
           backgroundColor: InpatientMetrics.iconPurple,
           foregroundColor: Colors.white,
@@ -157,7 +158,7 @@ class PatientHeaderCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               HeltyEllipsisText(
-                text: patientName,
+                text: displayedPersonName(patientName),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: cs.onSurface,
@@ -254,7 +255,7 @@ class PatientHeaderCard extends StatelessWidget {
         icon: Icons.medical_information_outlined,
         color: InpatientMetrics.iconPurple,
         label: 'Attending Doctor',
-        value: attendingDoctor,
+        value: displayedPersonName(attendingDoctor),
       ),
       _infoCell(
         context,
@@ -288,7 +289,7 @@ class PatientHeaderCard extends StatelessWidget {
           icon: Icons.badge_outlined,
           color: InpatientMetrics.iconBlue,
           label: 'Created by',
-          value: createdBy!,
+          value: displayedPersonName(createdBy!),
         ),
     ];
   }

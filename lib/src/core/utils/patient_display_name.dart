@@ -6,6 +6,21 @@ String? _trimOrNull(String? value) {
   return trimmed.isEmpty ? null : trimmed;
 }
 
+/// Person names are always shown and printed in uppercase.
+///
+/// Empty strings and the placeholder `—` are unchanged.
+String displayedPersonName(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty || trimmed == '—' || trimmed == '-') return trimmed;
+  return trimmed.toUpperCase();
+}
+
+/// Like [displayedPersonName], preserving null.
+String? displayedPersonNameOrNull(String? value) {
+  if (value == null) return null;
+  return displayedPersonName(value);
+}
+
 /// Prefer API pre-formatted labels when present (list rows, nested patient).
 String? preferPatientFormattedName({
   String? patientName,
@@ -14,7 +29,9 @@ String? preferPatientFormattedName({
 }) {
   for (final candidate in [patientName, name, displayName]) {
     final trimmed = candidate?.trim();
-    if (trimmed != null && trimmed.isNotEmpty) return trimmed;
+    if (trimmed != null && trimmed.isNotEmpty) {
+      return displayedPersonName(trimmed);
+    }
   }
   return null;
 }
@@ -41,7 +58,7 @@ String formatPatientDisplayName({
     name = '$titleTrimmed $name'.trim();
   }
   if (name.isEmpty) return unknownFallback;
-  return name;
+  return displayedPersonName(name);
 }
 
 /// Like [formatPatientDisplayName] but returns `null` when no name parts exist
@@ -62,7 +79,7 @@ String? formatPatientDisplayNameOrNull({
   if (titleTrimmed != null && titleTrimmed.isNotEmpty) {
     name = '$titleTrimmed $name'.trim();
   }
-  return name.isEmpty ? null : name;
+  return name.isEmpty ? null : displayedPersonName(name);
 }
 
 /// Resolves a patient label from a JSON map (flat row or nested `patient`).

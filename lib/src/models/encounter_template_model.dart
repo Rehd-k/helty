@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/doctor/templates/encounter_template_fields.dart';
 import 'package:helty/src/models/encounter_model.dart';
 
@@ -27,7 +28,7 @@ class EncounterTemplateStaffRef {
 
   String? get displayName {
     final name = '${firstName ?? ''} ${lastName ?? ''}'.trim();
-    return name.isEmpty ? null : name;
+    return name.isEmpty ? null : displayedPersonName(name);
   }
 }
 

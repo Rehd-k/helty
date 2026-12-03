@@ -7,6 +7,7 @@ import 'package:helty/src/shared/finance_status_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 
 import 'package:helty/src/core/responsive.dart';
 import 'package:helty/src/motion/motion.dart';
@@ -624,7 +625,7 @@ class PendingBillsState extends ConsumerState<PendingBillsScreen> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          "Initiator: ${invoice.staff['firstName']} ${invoice.staff['lastName']}",
+                          "Initiator: ${displayedPersonName("${invoice.staff['firstName']} ${invoice.staff['lastName']}")}",
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall

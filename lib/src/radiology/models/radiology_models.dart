@@ -165,6 +165,9 @@ class RadiologyPatientRef {
     this.otherName,
     this.surname,
     this.patientId,
+    this.gender,
+    this.dob,
+    this.ageYears,
     this.avatarUrl,
   });
 
@@ -174,6 +177,9 @@ class RadiologyPatientRef {
   final String? otherName;
   final String? surname;
   final String? patientId;
+  final String? gender;
+  final DateTime? dob;
+  final int? ageYears;
   final String? avatarUrl;
 
   String get displayName => patientDisplayNameFromJson({
@@ -191,6 +197,11 @@ class RadiologyPatientRef {
       otherName: json['otherName'] as String?,
       surname: (json['surname'] ?? json['lastName']) as String?,
       patientId: json['patientId'] as String?,
+      gender: json['gender'] as String?,
+      dob: json['dob'] != null
+          ? DateTime.tryParse(json['dob'] as String)
+          : null,
+      ageYears: (json['ageYears'] as num?)?.toInt(),
       avatarUrl: avatarUrlFromJson(json),
     );
   }
@@ -207,8 +218,9 @@ class RadiologyStaffRef {
   final String? firstName;
   final String? lastName;
 
-  String get displayName =>
-      [firstName, lastName].where((e) => e != null && e.isNotEmpty).join(' ');
+  String get displayName => displayedPersonName(
+    [firstName, lastName].where((e) => e != null && e.isNotEmpty).join(' '),
+  );
 
   factory RadiologyStaffRef.fromJson(Map<String, dynamic> json) {
     return RadiologyStaffRef(
@@ -277,8 +289,8 @@ class RadiologyOrder {
   /// Name printed as Doctor: the typed text, or the requesting staff name.
   String get printDoctorName {
     final custom = reportDoctorName?.trim() ?? '';
-    if (custom.isNotEmpty) return custom;
-    return requestedBy?.displayName.trim() ?? '';
+    if (custom.isNotEmpty) return displayedPersonName(custom);
+    return displayedPersonName(requestedBy?.displayName.trim() ?? '');
   }
 
   String get wardDisplayLabel =>

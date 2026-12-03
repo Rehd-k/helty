@@ -1,4 +1,5 @@
 import 'package:helty/src/core/utils/api_decimal.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 
 import 'consultation_credit_model.dart';
 import 'consultation_credit_utils.dart';
@@ -73,13 +74,13 @@ class PaidWithoutEncounterInvoice {
         : null;
 
     final printed = str(json['patientName']).trim();
-    String patientName = printed;
+    String patientName = displayedPersonName(printed);
     if (patientName.isEmpty && patientMap != null) {
       final fn = str(
         patientMap['firstName'] ?? patientMap['firstname'],
       ).trim();
       final sn = str(patientMap['surname']).trim();
-      patientName = '$fn $sn'.trim();
+      patientName = displayedPersonName('$fn $sn');
     }
 
     final patientId = str(

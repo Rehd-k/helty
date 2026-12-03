@@ -112,7 +112,7 @@ class RefillDoctorRef {
         .where((p) => p != null && p.isNotEmpty)
         .toList();
     if (parts.isEmpty) return null;
-    return parts.join(' ');
+    return displayedPersonName(parts.join(' '));
   }
 
   factory RefillDoctorRef.fromJson(Map<String, dynamic>? json) {

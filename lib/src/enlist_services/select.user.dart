@@ -45,6 +45,7 @@ class _SelectUserState extends State<SelectUser> {
   final TextEditingController wardId = TextEditingController();
   final TextEditingController phoneNumber = TextEditingController();
   final TextEditingController email = TextEditingController();
+  String? _selectedHmoId;
 
   bool _isSearching = false;
 
@@ -57,6 +58,9 @@ class _SelectUserState extends State<SelectUser> {
   bool get _collectContact =>
       ProductEnvironment.currentProduct != AppProduct.hospital;
 
+  bool get _collectHmo =>
+      ProductEnvironment.currentProduct == AppProduct.diagnostics;
+
   void createNewPatient() async {
     if (wardId.text.trim().isEmpty) {
       ScaffoldMessenger.of(
@@ -68,10 +72,18 @@ class _SelectUserState extends State<SelectUser> {
       final data = <String, dynamic>{
         'firstName': firstName.text,
         'surname': surname.text,
-        'age': age.text,
         'gender': gender.text,
         'wardId': wardId.text.trim(),
       };
+      final parsedAge = int.tryParse(age.text.trim());
+      if (parsedAge != null) {
+        data['ageYears'] = parsedAge;
+      }
+      if (_collectHmo &&
+          _selectedHmoId != null &&
+          _selectedHmoId!.trim().isNotEmpty) {
+        data['hmoId'] = _selectedHmoId!.trim();
+      }
       if (_collectContact) {
         data['phoneNumber'] = phoneNumber.text.trim();
         final trimmedEmail = email.text.trim();
@@ -89,6 +101,7 @@ class _SelectUserState extends State<SelectUser> {
         phoneNumber.clear();
         email.clear();
       }
+      _selectedHmoId = null;
       widget.onPatientSelected(patient);
     } catch (e) {
       if (!mounted) return;
@@ -198,6 +211,8 @@ class _SelectUserState extends State<SelectUser> {
         createNewPatient,
         phoneNumber: _collectContact ? phoneNumber : null,
         email: _collectContact ? email : null,
+        collectHmo: _collectHmo,
+        onHmoChanged: (id) => _selectedHmoId = id,
       ),
       icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
       label: const Text('New Patient'),

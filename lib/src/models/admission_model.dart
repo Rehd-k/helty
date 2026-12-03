@@ -1,3 +1,4 @@
+import '../core/utils/patient_display_name.dart';
 import '../paitients/patient_model.dart';
 import 'admission_billing_clearance_models.dart';
 import 'medication_order_model.dart';
@@ -22,7 +23,7 @@ class AttendingDoctorSummary {
     final fn = firstName?.trim() ?? '';
     final ln = lastName?.trim() ?? '';
     if (fn.isEmpty && ln.isEmpty) return '';
-    return '$fn $ln'.trim();
+    return displayedPersonName('$fn $ln');
   }
 
   factory AttendingDoctorSummary.fromJson(Map<String, dynamic> json) {

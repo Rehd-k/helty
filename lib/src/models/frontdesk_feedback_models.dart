@@ -1,3 +1,5 @@
+import '../core/utils/patient_display_name.dart';
+
 enum FrontdeskFeedbackKind { complaint, suggestion, general }
 
 enum FrontdeskFeedbackStatus { open, inReview, resolved, closed }
@@ -69,7 +71,9 @@ class FrontdeskFeedbackPatient {
   factory FrontdeskFeedbackPatient.fromJson(Map<String, dynamic> json) {
     return FrontdeskFeedbackPatient(
       id: json['id'] as String? ?? '',
-      patientName: json['patientName'] as String? ?? 'Patient',
+      patientName: json['patientName'] == null
+          ? 'Patient'
+          : displayedPersonName(json['patientName'].toString()),
       title: json['title'] as String?,
       firstName: json['firstName'] as String?,
       otherName: json['otherName'] as String?,
@@ -108,7 +112,7 @@ class FrontdeskFeedbackResponder {
         .map((value) => value.trim())
         .where((value) => value.isNotEmpty);
     final name = parts.join(' ');
-    return name.isEmpty ? 'Staff' : name;
+    return name.isEmpty ? 'Staff' : displayedPersonName(name);
   }
 
   factory FrontdeskFeedbackResponder.fromJson(Map<String, dynamic> json) =>

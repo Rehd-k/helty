@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/person_name_input.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app_router.gr.dart';
@@ -247,6 +248,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         Expanded(
                           child: TextFormField(
                             controller: _firstNameCtrl,
+                            textCapitalization: TextCapitalization.characters,
+                            inputFormatters: const [UpperCasePersonNameFormatter()],
                             textInputAction: TextInputAction.next,
                             decoration: const InputDecoration(
                               labelText: 'First Name *',
@@ -261,6 +264,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         Expanded(
                           child: TextFormField(
                             controller: _lastNameCtrl,
+                            textCapitalization: TextCapitalization.characters,
+                            inputFormatters: const [UpperCasePersonNameFormatter()],
                             textInputAction: TextInputAction.next,
                             decoration: const InputDecoration(
                               labelText: 'Last Name *',

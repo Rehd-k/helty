@@ -74,7 +74,7 @@ void main() {
       expect(item.astResults, hasLength(1));
       expect(item.astResults.first.antibiotic.name, 'Amoxicillin');
       expect(item.astResults.first.resultOption.code, 'S');
-      expect(item.astResults.first.enteredBy?.displayName, 'Jane Doe');
+      expect(item.astResults.first.enteredBy?.displayName, 'JANE DOE');
     });
 
     test('fromJson defaults astRequested false without astResults', () {

@@ -2,6 +2,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/auth/billing_permissions.dart';
 import 'package:helty/src/models/bank_model.dart';
 import 'package:helty/src/models/discount_policy_models.dart';
@@ -226,21 +227,16 @@ class PayBillState extends ConsumerState<PayBill> {
   bool _isApplyingHmoCover = false;
   String? _invoiceDisplayId;
 
-  static String _capitalize(String s) {
-    if (s.isEmpty) return s;
-    return s[0].toUpperCase() + s.substring(1).toLowerCase();
-  }
-
   @override
   void initState() {
     super.initState();
     final formatted = widget.patientDisplayName?.trim();
     if (formatted != null && formatted.isNotEmpty) {
-      _patientName = formatted;
+      _patientName = displayedPersonName(formatted);
     } else {
-      _patientName =
-          '${_capitalize(widget.lastName)} ${_capitalize(widget.firstName)}'
-              .trim();
+      _patientName = displayedPersonName(
+        '${widget.lastName} ${widget.firstName}',
+      );
     }
     if (_patientName.isEmpty) {
       _patientName = 'Patient';
@@ -1227,9 +1223,9 @@ class PayBillState extends ConsumerState<PayBill> {
   Future<void> _showInsufficientWalletDialog(String message) async {
     final patient = ref.read(patientProvider).selectedPatient;
     final chartNumber = patient?.patientId ?? widget.patientId;
-    final patientName =
-        '${widget.firstName} ${widget.lastName}'.trim().isNotEmpty
-        ? '${widget.firstName} ${widget.lastName}'.trim()
+    final fromParts = '${widget.firstName} ${widget.lastName}'.trim();
+    final patientName = fromParts.isNotEmpty
+        ? displayedPersonName(fromParts)
         : (patient != null ? patient.displayName.trim() : 'Patient');
     final patientUuid = patient?.id ?? widget.patientId;
 

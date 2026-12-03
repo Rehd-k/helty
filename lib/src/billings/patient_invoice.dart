@@ -1,7 +1,9 @@
 // --- MODERN FORM DIALOG ---
 import 'package:flutter/material.dart';
 
+import '../models/hmo_models.dart';
 import '../models/ward_models.dart';
+import '../services/hmo_service.dart';
 import '../services/ward_service.dart';
 import '../widgets/text_field.dart';
 
@@ -15,10 +17,13 @@ Future<void> showNewPatientInvoiceForm(
   Function createNewPatient, {
   TextEditingController? phoneNumber,
   TextEditingController? email,
+  bool collectHmo = false,
+  ValueChanged<String?>? onHmoChanged,
 }) {
   final colorScheme = Theme.of(context).colorScheme;
   final wardService = WardService();
   final wardsFuture = wardService.fetchWards();
+  final hmosFuture = collectHmo ? HmoService().list(take: 200) : null;
 
   return showDialog<void>(
     context: context,
@@ -73,6 +78,7 @@ Future<void> showNewPatientInvoiceForm(
                         hint: "First Name",
                         isNumber: false,
                         controller: firstName,
+                        personName: true,
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -83,6 +89,7 @@ Future<void> showNewPatientInvoiceForm(
                         hint: "Surname",
                         isNumber: false,
                         controller: surname,
+                        personName: true,
                       ),
                     ),
                   ],
@@ -179,6 +186,66 @@ Future<void> showNewPatientInvoiceForm(
                     controller: email,
                   ),
                 ],
+                if (hmosFuture != null) ...[
+                  const SizedBox(height: 20),
+                  FutureBuilder<HmoPagedResult>(
+                    future: hmosFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const LinearProgressIndicator();
+                      }
+                      if (snapshot.hasError) {
+                        return Text(
+                          'HMO list unavailable',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: colorScheme.error,
+                          ),
+                        );
+                      }
+                      final plans =
+                          snapshot.data?.items ?? const <HmoListItem>[];
+                      return DropdownButtonFormField<String?>(
+                        initialValue: null,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: 'HMO',
+                          labelStyle: TextStyle(
+                            fontSize: 13,
+                            color: colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                          filled: true,
+                          fillColor: colorScheme.onSurface.withValues(
+                            alpha: 0.02,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide(
+                              color: colorScheme.outline.withValues(alpha: 0.3),
+                            ),
+                          ),
+                        ),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('None'),
+                          ),
+                          ...plans.map(
+                            (plan) => DropdownMenuItem<String?>(
+                              value: plan.id,
+                              child: Text(
+                                plan.code != null && plan.code!.isNotEmpty
+                                    ? '${plan.name} (${plan.code})'
+                                    : plan.name,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: onHmoChanged,
+                      );
+                    },
+                  ),
+                ],
                 FutureBuilder<List<Ward>>(
                   future: wardsFuture,
                   builder: (context, snapshot) {
@@ -210,6 +277,7 @@ Future<void> showNewPatientInvoiceForm(
               wardId.clear();
               phoneNumber?.clear();
               email?.clear();
+              onHmoChanged?.call(null);
               Navigator.pop(context);
             },
             child: Text(

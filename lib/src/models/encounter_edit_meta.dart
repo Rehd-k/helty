@@ -1,3 +1,5 @@
+import '../core/utils/patient_display_name.dart';
+
 /// Edit metadata returned on GET /encounters/:id as `editMeta`.
 class EncounterEditMeta {
   const EncounterEditMeta({
@@ -57,7 +59,7 @@ class EncounterEditHistoryStaff {
       if (firstName != null && firstName!.isNotEmpty) firstName,
       if (lastName != null && lastName!.isNotEmpty) lastName,
     ];
-    if (parts.isNotEmpty) return parts.join(' ');
+    if (parts.isNotEmpty) return displayedPersonName(parts.join(' '));
     return staffId ?? id;
   }
 

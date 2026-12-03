@@ -1,3 +1,5 @@
+import '../core/utils/patient_display_name.dart';
+
 class Transactions {
   final String transactionId;
   final List<String> services;
@@ -27,12 +29,14 @@ class Transactions {
     return Transactions(
       transactionId: json['transactionId'] as String,
       services: List<String>.from(json['services'] as List<dynamic>),
-      patientName: '${json['firstName']} ${json['lastName']}',
+      patientName: displayedPersonName(
+        '${json['firstName']} ${json['lastName']}',
+      ),
       amountDue: json['amountDue'] as double,
       amountPaid: json['amountPaid'] as double,
       ward: json['ward'] as String,
       department: json['department'] as String,
-      initaitor: json['initaitor'] as String,
+      initaitor: displayedPersonName(json['initaitor'] as String),
       date: DateTime.parse(json['date'] as String),
       status: json['status'] as String,
     );

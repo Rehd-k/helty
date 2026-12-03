@@ -2,6 +2,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/providers/auth_provider.dart';
 
 @RoutePage()
@@ -34,7 +35,9 @@ class DoctorProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              staff != null ? 'Dr ${staff.firstName} ${staff.lastName}' : 'Doctor',
+              staff != null
+                  ? displayedPersonName('Dr ${staff.firstName} ${staff.lastName}')
+                  : 'Doctor',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colorScheme.onSurface,

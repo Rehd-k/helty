@@ -1384,9 +1384,7 @@ class _SidebarNavigation extends StatelessWidget {
     final staff = state.staff;
     final initials =
         "${(staff?.firstName.isNotEmpty ?? false) ? staff!.firstName[0].toUpperCase() : ''}${(staff?.lastName.isNotEmpty ?? false) ? staff!.lastName[0].toUpperCase() : ''}";
-    final displayName = staff == null
-        ? 'Signing out...'
-        : '${staff.firstName} ${staff.lastName}'.trim();
+    final displayName = staff == null ? 'Signing out...' : staff.fullName;
     final displayRole = staff?.staffRole ?? 'Logging out';
 
     final avatar = Tooltip(

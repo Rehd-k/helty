@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/patient_display_name.dart';
 import '../nurses/inpatients/widgets/inpatient_view_scope.dart';
 import 'staff_model.dart';
 
@@ -33,9 +34,9 @@ String staffDisplayNameFromJson(Map<String, dynamic> json) {
       staff['surname'] ?? staff['lastName'] ?? staff['last_name'],
     );
     final combined = [first, last].where((s) => s.isNotEmpty).join(' ');
-    if (combined.isNotEmpty) return combined;
+    if (combined.isNotEmpty) return displayedPersonName(combined);
     final display = _str(staff['displayName'] ?? staff['name']);
-    if (display.isNotEmpty) return display;
+    if (display.isNotEmpty) return displayedPersonName(display);
   }
 
   for (final key in [
@@ -48,7 +49,7 @@ String staffDisplayNameFromJson(Map<String, dynamic> json) {
     'createdByName',
   ]) {
     final flat = _str(json[key]);
-    if (flat.isNotEmpty) return flat;
+    if (flat.isNotEmpty) return displayedPersonName(flat);
   }
 
   // Root-level person fields when [json] is already a staff/doctor object.
@@ -57,9 +58,9 @@ String staffDisplayNameFromJson(Map<String, dynamic> json) {
     json['surname'] ?? json['lastName'] ?? json['last_name'],
   );
   final rootCombined = [rootFirst, rootLast].where((s) => s.isNotEmpty).join(' ');
-  if (rootCombined.isNotEmpty) return rootCombined;
+  if (rootCombined.isNotEmpty) return displayedPersonName(rootCombined);
   final rootDisplay = _str(json['displayName'] ?? json['name']);
-  if (rootDisplay.isNotEmpty) return rootDisplay;
+  if (rootDisplay.isNotEmpty) return displayedPersonName(rootDisplay);
 
   return '';
 }
@@ -74,9 +75,9 @@ String? formatStaffName(Map<String, dynamic>? staff) {
     staff['surname'] ?? staff['lastName'] ?? staff['last_name'],
   ).trim();
   final name = '$first $last'.trim();
-  if (name.isNotEmpty) return name;
+  if (name.isNotEmpty) return displayedPersonName(name);
   final display = _str(staff['displayName'] ?? staff['name']).trim();
-  return display.isEmpty ? null : display;
+  return display.isEmpty ? null : displayedPersonName(display);
 }
 
 /// Label like `Created by: Jane Okonkwo` from a record that may contain nested
@@ -99,7 +100,7 @@ String? staffRefLabel(
   final raw = record[field];
   if (raw is String) {
     final t = raw.trim();
-    return t.isEmpty ? null : '$prefix: $t';
+    return t.isEmpty ? null : '$prefix: ${displayedPersonName(t)}';
   }
   final name = formatStaffName(_asMap(raw));
   return name == null ? null : '$prefix: $name';
@@ -144,14 +145,18 @@ String staffTitledDisplayNameFromPersonMap(Map<String, dynamic>? person) {
   if (name.isEmpty) {
     final display = _str(person['displayName'] ?? person['name']).trim();
     if (display.isEmpty) return '';
-    return _titleForAccountType(
-      AccountType.fromString(person['accountType'] as String?),
-      display,
+    return displayedPersonName(
+      _titleForAccountType(
+        AccountType.fromString(person['accountType'] as String?),
+        display,
+      ),
     );
   }
-  return _titleForAccountType(
-    AccountType.fromString(person['accountType'] as String?),
-    name,
+  return displayedPersonName(
+    _titleForAccountType(
+      AccountType.fromString(person['accountType'] as String?),
+      name,
+    ),
   );
 }
 

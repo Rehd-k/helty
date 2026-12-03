@@ -65,11 +65,11 @@ void main() {
       expect(request.status, RefillRequestStatus.pending);
       expect(request.notes, 'Running low before trip');
       expect(request.patient?.patientId, 'WB2YEP9K');
-      expect(request.patient?.displayName, 'Jane Doe');
+      expect(request.patient?.displayName, 'JANE DOE');
 
       final prescription = request.prescription;
       expect(prescription?.refillsAllowed, 2);
-      expect(prescription?.doctor?.displayName, 'Amadi Okafor');
+      expect(prescription?.doctor?.displayName, 'AMADI OKAFOR');
       expect(prescription?.items, hasLength(1));
 
       final item = prescription?.firstItem;

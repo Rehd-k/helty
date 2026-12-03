@@ -15,8 +15,8 @@ void main() {
       expect(patient.firstName, 'Kelvin');
       expect(patient.surname, 'Ikenna');
       expect(patient.patientId, '5ZA3QP87');
-      expect(patient.displayName, 'Kelvin Ikenna');
-      expect(patient.capitalizedDisplayName, 'Kelvin Ikenna');
+      expect(patient.displayName, 'KELVIN IKENNA');
+      expect(patient.capitalizedDisplayName, 'KELVIN IKENNA');
     });
 
     test('patientId is null when absent', () {
@@ -37,18 +37,18 @@ void main() {
       });
 
       expect(patient.surname, 'Doe');
-      expect(patient.displayName, 'Jane Doe');
-      expect(patient.capitalizedDisplayName, 'Jane Doe');
+      expect(patient.displayName, 'JANE DOE');
+      expect(patient.capitalizedDisplayName, 'JANE DOE');
     });
 
-    test('capitalizes mixed-case names', () {
+    test('renders mixed-case names in uppercase', () {
       final patient = LabOrderPatient.fromJson({
         'id': 'patient-1',
         'firstName': 'kELVIN',
         'surname': 'iKENNA',
       });
 
-      expect(patient.capitalizedDisplayName, 'Kelvin Ikenna');
+      expect(patient.capitalizedDisplayName, 'KELVIN IKENNA');
     });
 
     test('parses gender and dob from API shape', () {
@@ -67,15 +67,15 @@ void main() {
   });
 
   group('LabOrderStaff', () {
-    test('capitalizes doctor name from API shape', () {
+    test('renders doctor name in uppercase', () {
       final doctor = LabOrderStaff.fromJson({
         'id': '49e6edef-2349-482f-8bdc-f05bd114abb1',
         'firstName': 'doctor',
         'lastName': 'test',
       });
 
-      expect(doctor.displayName, 'doctor test');
-      expect(doctor.capitalizedDisplayName, 'Doctor Test');
+      expect(doctor.displayName, 'DOCTOR TEST');
+      expect(doctor.capitalizedDisplayName, 'DOCTOR TEST');
     });
 
     test('isPhysician is true when accountType is PHYSICIAN', () {

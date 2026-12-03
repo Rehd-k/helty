@@ -2,6 +2,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/utils/patient_display_name.dart';
 import '../../helper/app_timezone.dart';
 import '../../helper/date.formatter.dart';
 import '../../models/appointment_model.dart';
@@ -130,7 +131,9 @@ class _AppointmentRequestsScreenState
                             (d) => DropdownMenuItem(
                               value: d,
                               child: Text(
-                                'Dr. ${d.firstName} ${d.lastName}'.trim(),
+                                displayedPersonName(
+                                  'Dr. ${d.firstName} ${d.lastName}',
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),

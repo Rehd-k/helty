@@ -1,3 +1,4 @@
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/models/staff_attribution.dart';
 
 /// Patient summary nested on device / child rows.
@@ -31,7 +32,9 @@ class PatientAccessPatientSummary {
           json['hospitalId']?.toString() ??
           json['cardNo']?.toString() ??
           '',
-      displayName: name.isNotEmpty ? name : (json['id']?.toString() ?? ''),
+      displayName: name.isNotEmpty
+          ? displayedPersonName(name)
+          : (json['id']?.toString() ?? ''),
     );
   }
 }
@@ -185,7 +188,9 @@ class FamilyChildRow {
           json['patientId']?.toString() ??
           json['hospitalId']?.toString() ??
           '',
-      displayName: name.isNotEmpty ? name : (json['id']?.toString() ?? ''),
+      displayName: name.isNotEmpty
+          ? displayedPersonName(name)
+          : (json['id']?.toString() ?? ''),
       createdByName: createdByName,
     );
   }
@@ -272,7 +277,7 @@ class PatientLoginCodeRow {
       id: json['id']?.toString() ?? '',
       purpose: json['purpose']?.toString() ?? 'ACTIVATION',
       hospitalPatientId: json['hospitalPatientId']?.toString() ?? '',
-      patientName: json['patientName']?.toString() ?? '',
+      patientName: displayedPersonName(json['patientName']?.toString() ?? ''),
       phoneNumber: json['phoneNumber']?.toString(),
       code: json['code']?.toString(),
       sentToPhone: json['sentToPhone'] == true,

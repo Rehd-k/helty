@@ -96,7 +96,7 @@ class Appointment {
     final f = staffFirstName?.trim() ?? '';
     final l = staffLastName?.trim() ?? '';
     if (f.isEmpty && l.isEmpty) return '—';
-    return 'Dr. ${f.isEmpty ? '' : '$f '}$l'.trim();
+    return displayedPersonName('Dr. ${f.isEmpty ? '' : '$f '}$l');
   }
 
   /// Creator display from nested `createdBy`. Null when missing.
@@ -104,7 +104,7 @@ class Appointment {
     final f = createdByFirstName?.trim() ?? '';
     final l = createdByLastName?.trim() ?? '';
     final name = '$f $l'.trim();
-    return name.isEmpty ? null : name;
+    return name.isEmpty ? null : displayedPersonName(name);
   }
 
   String? get specialtyLabel {
@@ -138,7 +138,7 @@ class Appointment {
     final f = updatedByFirstName?.trim() ?? '';
     final l = updatedByLastName?.trim() ?? '';
     final name = '$f $l'.trim();
-    return name.isEmpty ? null : name;
+    return name.isEmpty ? null : displayedPersonName(name);
   }
 
   factory Appointment.fromJson(Map<String, dynamic> json) {

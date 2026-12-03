@@ -36,9 +36,11 @@ COPY . .
   ARG ORG_PHONES=0813 511 5577 
   ARG ORG_EMAILS=info@streamtrustdiagnostic.com
   ARG ORG_WEBSITE=https://streamtrustdiagnostic.com
-  ARG ORG_LOGO=assets/logo.png
+  ARG ORG_LOGO=assets/streamtrust_logo.png
   ARG API_BASE_URL=https://backend.streamtrustdiagnostics.com/
   ARG ORG_TAGLINES=Streamtrust Medical Diagnostic Center is a leading provider of medical diagnostic services in Uyo, Nigeria. We offer a wide range of services including medical diagnostic services, medical diagnostic services, and medical diagnostic services.
+  # hospital (default) | diagnostics | pharmacy
+  ARG APP_PRODUCT=diagnostics
 
 # ARG ORG_NAME=OrthoConsult365 Specialist Hospital
 # ARG ORG_ADDRESSES=14 Ime Okon Avenue Osongama Estate Uyo 
@@ -61,7 +63,14 @@ RUN printf '%s\n' \
     > .env \
     && test -n "${API_BASE_URL}" || (echo "ERROR: API_BASE_URL build arg is required for release web builds" >&2; exit 1)
 
-RUN flutter build web \
+RUN case "$APP_PRODUCT" in \
+      hospital) ENTRY=lib/main.dart ;; \
+      diagnostics) ENTRY=lib/main_diagnostics.dart ;; \
+      pharmacy) ENTRY=lib/main_pharmacy.dart ;; \
+      *) echo "ERROR: APP_PRODUCT must be hospital, diagnostics, or pharmacy (got '${APP_PRODUCT}')" >&2; exit 1 ;; \
+    esac \
+    && flutter build web \
+    -t "$ENTRY" \
     --no-tree-shake-icons \
     --no-wasm-dry-run \
     --no-web-resources-cdn \
@@ -77,7 +86,28 @@ RUN printf '%s\n' \
 '    listen 80;' \
 '    server_name localhost;' \
 '    root /usr/share/nginx/html;' \
-'    index index.html index.htm;' \
+'    index index.html;' \
+'    location = /index.html {' \
+'        add_header Cache-Control "no-cache, no-store, must-revalidate" always;' \
+'        add_header Pragma "no-cache" always;' \
+'        add_header Expires "0" always;' \
+'    }' \
+'    location ~* ^/(flutter_bootstrap\.js|flutter\.js|main\.dart\.js|flutter_service_worker\.js|version\.json|manifest\.json)$ {' \
+'        add_header Cache-Control "no-cache, no-store, must-revalidate" always;' \
+'        add_header Pragma "no-cache" always;' \
+'        add_header Expires "0" always;' \
+'    }' \
+'    location ~* ^/assets/(AssetManifest|FontManifest) {' \
+'        add_header Cache-Control "no-cache, no-store, must-revalidate" always;' \
+'    }' \
+'    location /assets/ {' \
+'        add_header Cache-Control "public, max-age=31536000, immutable" always;' \
+'        try_files $uri =404;' \
+'    }' \
+'    location /canvaskit/ {' \
+'        add_header Cache-Control "public, max-age=31536000, immutable" always;' \
+'        try_files $uri =404;' \
+'    }' \
 '    location / {' \
 '        try_files $uri $uri/ /index.html;' \
 '    }' \

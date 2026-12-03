@@ -5,6 +5,7 @@ import '../../../app_router.gr.dart';
 import '../../helper/date.formatter.dart';
 import '../../paitients/patient_model.dart';
 import '../../paitients/patient_service.dart';
+import '../../core/utils/patient_display_name.dart';
 import '../../core/widgets/patient_avatar.dart';
 import '../../widgets/filter.patients.dart';
 import '../../widgets/empty.widget.dart';
@@ -169,7 +170,9 @@ class _PatientChartSelectScreenState extends State<PatientChartSelectScreen> {
                             final p = _patients[index];
                             return ListTile(
                               leading: PatientAvatar.fromPatient(p, size: 40),
-                              title: Text('${p.surname} ${p.firstName}'),
+                              title: Text(
+                                displayedPersonName('${p.surname} ${p.firstName}'),
+                              ),
                               subtitle: Text(
                                 '${p.patientId} · ${DateFormatter.medicalDate(p.dob)}',
                               ),

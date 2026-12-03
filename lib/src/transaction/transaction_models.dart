@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:helty/src/core/utils/api_decimal.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -337,9 +338,11 @@ class StaffSummaryEntry {
     final ln = lastName.trim();
     final fn = firstName.trim();
     final name = () {
-      if (ln.isNotEmpty && fn.isNotEmpty) return '$ln, $fn';
-      if (ln.isNotEmpty) return ln;
-      if (fn.isNotEmpty) return fn;
+      if (ln.isNotEmpty && fn.isNotEmpty) {
+        return displayedPersonName('$ln, $fn');
+      }
+      if (ln.isNotEmpty) return displayedPersonName(ln);
+      if (fn.isNotEmpty) return displayedPersonName(fn);
       return receivedById;
     }();
     return '$name ($paymentCount)';

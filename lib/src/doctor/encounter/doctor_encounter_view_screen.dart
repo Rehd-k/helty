@@ -7,6 +7,7 @@ import 'package:helty/src/motion/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/helper/theme.dart';
 import 'package:helty/src/nurses/inpatients/widgets/inpatient_chart_table.dart';
 import 'package:helty/src/nurses/inpatients/widgets/inpatient_metrics.dart';
@@ -413,7 +414,9 @@ class _DoctorEncounterViewScreenState
     try {
       final staff = await _staffService.getStaffById(doctorId);
       if (!mounted) return;
-      setState(() => _resolvedDoctorName = 'Dr ${staff.fullName}');
+      setState(
+        () => _resolvedDoctorName = displayedPersonName('Dr ${staff.fullName}'),
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() => _resolvedDoctorName = enc.doctorLabel);

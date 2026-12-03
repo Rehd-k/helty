@@ -1,5 +1,6 @@
 // Models for nursing roles API (see docs/nursing-roles-frontend-guide.md).
 
+import '../../core/utils/patient_display_name.dart';
 import '../../core/utils/patient_initials.dart';
 import '../../models/nurse_dashboard_models.dart';
 
@@ -59,7 +60,7 @@ String? _nestedPersonName(Map<String, dynamic>? person) {
   final last =
       (person['lastName'] ?? person['surname'])?.toString().trim() ?? '';
   final combined = [first, last].where((s) => s.isNotEmpty).join(' ');
-  return combined.isEmpty ? null : combined;
+  return combined.isEmpty ? null : displayedPersonName(combined);
 }
 
 // ── Bootstrap ────────────────────────────────────────────────────────────────
@@ -241,7 +242,9 @@ class NursingMyRosterShift {
       assignedByName =
           _nestedPersonName(Map<String, dynamic>.from(assignedBy));
     }
-    assignedByName ??= json['assignedByName'] as String?;
+    assignedByName ??= displayedPersonNameOrNull(
+      json['assignedByName'] as String?,
+    );
 
     return NursingMyRosterShift(
       id: json['id']?.toString(),
@@ -301,7 +304,7 @@ class NursingAssignedAdmission {
       patientNumber = m['patientId']?.toString();
       avatarUrl = avatarUrlFromJson(m);
     }
-    patientName ??= json['patientName'] as String?;
+    patientName ??= displayedPersonNameOrNull(json['patientName'] as String?);
     patientNumber ??= json['patientNumber'] as String?;
     avatarUrl ??= avatarUrlFromJson(json);
 
@@ -347,7 +350,7 @@ class NursingOutpatientQueuePatient {
   factory NursingOutpatientQueuePatient.fromJson(Map<String, dynamic> json) =>
       NursingOutpatientQueuePatient(
         invoiceId: json['invoiceId']?.toString() ?? '',
-        patientName: json['patientName'] as String? ?? '',
+        patientName: displayedPersonName(json['patientName'] as String? ?? ''),
         serviceName: json['serviceName'] as String?,
         waitingSince: json['waitingSince'] != null
             ? DateTime.tryParse(json['waitingSince'] as String)
@@ -465,7 +468,7 @@ class NursingRosterEntry {
       nurseName = _nestedPersonName(m);
       nurseRole = m['staffRole']?.toString();
     }
-    nurseName ??= json['nurseName'] as String?;
+    nurseName ??= displayedPersonNameOrNull(json['nurseName'] as String?);
     nurseRole ??= json['nurseRole'] as String?;
 
     String? wardName;
@@ -490,7 +493,9 @@ class NursingRosterEntry {
       assignedByName =
           _nestedPersonName(Map<String, dynamic>.from(assignedBy));
     }
-    assignedByName ??= json['assignedByName'] as String?;
+    assignedByName ??= displayedPersonNameOrNull(
+      json['assignedByName'] as String?,
+    );
 
     return NursingRosterEntry(
       id: json['id']?.toString() ?? '',
@@ -621,7 +626,7 @@ class InpatientNurseAssignment {
       patientNumber = patientMap['patientId']?.toString();
       avatarUrl = avatarUrlFromJson(patientMap);
     }
-    patientName ??= json['patientName'] as String?;
+    patientName ??= displayedPersonNameOrNull(json['patientName'] as String?);
     patientNumber ??= json['patientNumber'] as String?;
     avatarUrl ??= avatarUrlFromJson(json);
 
@@ -629,13 +634,15 @@ class InpatientNurseAssignment {
     if (nurse is Map) {
       nurseName = _nestedPersonName(Map<String, dynamic>.from(nurse));
     }
-    nurseName ??= json['nurseName'] as String?;
+    nurseName ??= displayedPersonNameOrNull(json['nurseName'] as String?);
 
     String? assignedByName;
     if (assignedBy is Map) {
       assignedByName = _nestedPersonName(Map<String, dynamic>.from(assignedBy));
     }
-    assignedByName ??= json['assignedByName'] as String?;
+    assignedByName ??= displayedPersonNameOrNull(
+      json['assignedByName'] as String?,
+    );
 
     String? wardName;
     String? bedLabel;
@@ -719,8 +726,8 @@ class OutpatientNurseAssignment {
         id: json['id']?.toString() ?? '',
         nurseId: json['nurseId']?.toString() ?? '',
         invoiceId: json['invoiceId']?.toString() ?? '',
-        nurseName: json['nurseName'] as String?,
-        patientName: json['patientName'] as String?,
+        nurseName: displayedPersonNameOrNull(json['nurseName'] as String?),
+        patientName: displayedPersonNameOrNull(json['patientName'] as String?),
         nursingUnit: json['nursingUnit'] as String?,
         shiftDate: json['shiftDate'] != null
             ? DateTime.tryParse(json['shiftDate'] as String)

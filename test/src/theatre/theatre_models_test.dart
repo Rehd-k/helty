@@ -63,7 +63,7 @@ void main() {
       expect(request.id, 'req-1');
       expect(request.status, SurgeryRequestStatus.inProgress);
       expect(request.priority, SurgeryPriority.urgent);
-      expect(request.patient?.displayName, 'Jane Doe');
+      expect(request.patient?.displayName, 'JANE DOE');
       expect(request.service?.name, 'Appendectomy');
       expect(request.schedule?.theatreRoom?.name, 'OT 1');
       expect(request.theatreCase?.findings, 'Inflamed appendix');

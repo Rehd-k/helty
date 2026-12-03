@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:helty/src/core/utils/api_decimal.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 
 double _toDouble(Object? v) => parseApiDecimal(v);
 
@@ -966,7 +967,7 @@ class AccountsWalletSummaryRow {
   factory AccountsWalletSummaryRow.fromJson(Map<String, dynamic> json) {
     return AccountsWalletSummaryRow(
       patientId: json['patientId']?.toString() ?? '',
-      patientName: json['patientName']?.toString() ?? '',
+      patientName: displayedPersonName(json['patientName']?.toString() ?? ''),
       balance: _toDouble(json['balance']),
       lastTransactionAt: _parseDate(json['lastTransactionAt']),
       transactionCount: (json['transactionCount'] as num?)?.toInt() ?? 0,
@@ -1196,9 +1197,9 @@ class AccountsPendingRefundRequest {
           invoiceMap?['invoiceId']?.toString(),
       patientDisplayId: json['patientDisplayId']?.toString() ??
           patientMap?['patientId']?.toString(),
-      patientName: patientName.isEmpty
-          ? json['patientName']?.toString()
-          : patientName,
+      patientName: displayedPersonNameOrNull(
+        patientName.isEmpty ? json['patientName']?.toString() : patientName,
+      ),
     );
   }
 }

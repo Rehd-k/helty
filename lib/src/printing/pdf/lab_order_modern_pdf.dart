@@ -1,4 +1,5 @@
 import 'package:helty/src/app/org_config.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/printing/pdf/org_pdf_logo.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/lab/models/lab_models.dart';
@@ -39,7 +40,12 @@ bool _labResultIsPrintable(LabResult r) =>
 bool labOrderItemHasPrintableResults(LabOrderItem item) =>
     item.results.any(_labResultIsPrintable);
 
-typedef _LabPdfEntry = ({LabOrderItem item, String? requisitionShortId});
+typedef _LabPdfEntry = ({
+  LabOrderItem item,
+  String? requisitionShortId,
+  DateTime? orderCollectedAt,
+  DateTime? orderCreatedAt,
+});
 
 class _LabReportFacts {
   const _LabReportFacts({
@@ -79,11 +85,16 @@ class _LabReportFacts {
       requisitionLabel: requisitionLabel,
       ageSex: _ageSex(patient),
       collectionDate: _formatDates(
-        entries.map((entry) => entry.item.sample?.collectionTime),
+        entries.map(
+          (entry) =>
+              entry.item.sample?.collectionTime ??
+              entry.orderCollectedAt ??
+              entry.orderCreatedAt,
+        ),
       ),
       qrData: qrData,
       generatedLabel: DateFormatter.dateTime24(generatedOn),
-      doctorName: doctorName.trim(),
+      doctorName: displayedPersonName(doctorName),
       entries: entries,
     );
   }
@@ -115,9 +126,10 @@ String _formatDates(Iterable<DateTime?> dates) {
 
 String _ageSex(LabOrderPatient? patient) {
   if (patient == null) return '-';
-  final age = patient.dob == null
-      ? null
-      : DateFormatter.patientAgeFromDob(patient.dob!);
+  final age = DateFormatter.patientAgeLabel(
+    dob: patient.dob,
+    ageYears: patient.ageYears,
+  );
   final sex = _shortSex(patient.gender);
   if (age == null && sex == null) return '-';
   if (age == null) return sex!;
@@ -862,7 +874,13 @@ Future<List<int>> buildLabOrderPdf(LabOrder order, PdfPageFormat format) async {
     facts: _LabReportFacts.build(
       patient: order.patient,
       entries: [
-        for (final item in order.items) (item: item, requisitionShortId: null),
+        for (final item in order.items)
+          (
+            item: item,
+            requisitionShortId: null,
+            orderCollectedAt: order.sampleCollectedAt,
+            orderCreatedAt: order.createdAt,
+          ),
       ],
       requisitionLabel: '#$shortId',
       generatedOn: generatedOn,
@@ -901,6 +919,8 @@ Future<List<int>> buildLabPatientItemsPdf({
             requisitionShortId: showOrderRef
                 ? _labOrderShortId(entry.order.id)
                 : null,
+            orderCollectedAt: entry.order.sampleCollectedAt,
+            orderCreatedAt: entry.order.createdAt,
           ),
       ],
       requisitionLabel: requisitionLabels.join(', '),

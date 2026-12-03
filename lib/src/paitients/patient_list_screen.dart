@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_router.gr.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import '../helper/date.formatter.dart';
 import '../models/super_admin_department_preview.dart';
 import '../providers/auth_provider.dart';
@@ -205,7 +206,9 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
       builder: (ctx) {
         final admitted = patientStatusIsAdmitted(patient.status);
         return AlertDialog(
-          title: Text('${patient.surname} ${patient.firstName}'),
+          title: Text(
+            displayedPersonName('${patient.surname} ${patient.firstName}'),
+          ),
           content: SizedBox(
             width: 520,
             child: SingleChildScrollView(
@@ -240,7 +243,10 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
                     patient.addressOfResidence ?? '—',
                   ),
                   const Divider(height: 22),
-                  _detailRow('Next of Kin', patient.nextOfKinName ?? '—'),
+                  _detailRow(
+                    'Next of Kin',
+                    displayedPersonName(patient.nextOfKinName ?? '—'),
+                  ),
                   _detailRow(
                     'Next of Kin Phone',
                     patient.nextOfKinPhone ?? '—',
@@ -382,8 +388,9 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${patient.surname} ${patient.firstName} ${patient.otherName ?? ''}'
-                            .trim(),
+                        displayedPersonName(
+                          '${patient.surname} ${patient.firstName} ${patient.otherName ?? ''}',
+                        ),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,

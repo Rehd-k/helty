@@ -203,9 +203,9 @@ class TheatreStaffRef {
   String get displayName {
     final f = firstName?.trim() ?? '';
     final s = surname?.trim() ?? '';
-    if (f.isNotEmpty && s.isNotEmpty) return '$f $s';
-    if (f.isNotEmpty) return f;
-    if (s.isNotEmpty) return s;
+    if (f.isNotEmpty && s.isNotEmpty) return displayedPersonName('$f $s');
+    if (f.isNotEmpty) return displayedPersonName(f);
+    if (s.isNotEmpty) return displayedPersonName(s);
     return id;
   }
 

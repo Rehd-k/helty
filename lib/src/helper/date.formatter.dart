@@ -137,6 +137,14 @@ class DateFormatter {
     return days <= 0 ? '0 d' : '$days d';
   }
 
+  /// Age printed on a result: date of birth when known, otherwise the years recorded at registration.
+  static String? patientAgeLabel({DateTime? dob, int? ageYears}) {
+    if (dob != null) return patientAgeFromDob(dob);
+    if (ageYears == null || ageYears < 0) return null;
+    if (ageYears == 0) return '0 yrs';
+    return ageYears == 1 ? '1 yr' : '$ageYears yrs';
+  }
+
   /// Calendar days from [admissionDate] to today (same calendar day → 0).
   static int calendarDaysSince(DateTime admissionInstant, [DateTime? now]) {
     final clock = now != null ? AppTimezone.toLocal(now) : AppTimezone.now();

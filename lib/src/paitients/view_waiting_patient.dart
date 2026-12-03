@@ -9,6 +9,7 @@ import 'package:helty/src/widgets/helty_slide_panel.dart';
 import 'package:helty/src/widgets/helty_surface.dart';
 
 import '../core/widgets/patient_avatar.dart';
+import '../core/utils/patient_display_name.dart';
 import '../core/utils/patient_initials.dart';
 import '../helper/date.formatter.dart';
 import '../models/patient_vitals_model.dart';
@@ -1595,9 +1596,11 @@ class _UnregisteredPatientTxn {
 
   String get fullName {
     final printed = patientNameAsPrinted?.trim();
-    if (printed != null && printed.isNotEmpty) return printed;
+    if (printed != null && printed.isNotEmpty) {
+      return displayedPersonName(printed);
+    }
     final combined = '$surname $firstName'.trim();
-    if (combined.isNotEmpty) return combined;
+    if (combined.isNotEmpty) return displayedPersonName(combined);
     return '—';
   }
 

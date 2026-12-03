@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/person_name_input.dart';
+
 /// Text field that follows the global [InputDecorationTheme].
 class BuildModernTextField extends StatelessWidget {
   final ColorScheme colorScheme;
@@ -8,6 +10,7 @@ class BuildModernTextField extends StatelessWidget {
   final bool isNumber;
   final TextEditingController controller;
   final TextInputType? keyboardType;
+  final bool personName;
 
   const BuildModernTextField({
     super.key,
@@ -17,12 +20,19 @@ class BuildModernTextField extends StatelessWidget {
     required this.isNumber,
     required this.controller,
     this.keyboardType,
+    this.personName = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      textCapitalization: personName
+          ? TextCapitalization.characters
+          : TextCapitalization.none,
+      inputFormatters: personName
+          ? const [UpperCasePersonNameFormatter()]
+          : null,
       keyboardType:
           keyboardType ??
           (isNumber ? TextInputType.number : TextInputType.text),

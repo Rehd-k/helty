@@ -217,7 +217,7 @@ class _EdRegistrationScreenState extends ConsumerState<EdRegistrationScreen> {
                 .map(
                   (s) => DropdownMenuItem(
                     value: s,
-                    child: Text('${s.firstName} ${s.lastName}'.trim()),
+                    child: Text(s.fullName),
                   ),
                 )
                 .toList(),
@@ -238,7 +238,7 @@ class _EdRegistrationScreenState extends ConsumerState<EdRegistrationScreen> {
             ..._nurses.map(
               (s) => DropdownMenuItem(
                 value: s,
-                child: Text('${s.firstName} ${s.lastName}'.trim()),
+                child: Text(s.fullName),
               ),
             ),
           ],

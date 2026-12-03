@@ -1,3 +1,4 @@
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/printing/pdf/org_pdf_logo.dart';
 import 'package:helty/src/billings/inpatient_charge_models.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
@@ -34,7 +35,7 @@ Future<List<int>> buildInpatientInvoicePdf({
   final generatedAt = DateTime.now();
   final displayPatientName = patientName.trim().isEmpty
       ? 'Unknown patient'
-      : patientName.trim();
+      : displayedPersonName(patientName);
   final grouped = <ChargeCategory, List<ChargeItem>>{
     ChargeCategory.daily: [],
     ChargeCategory.pharmacy: [],

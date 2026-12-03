@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/helper/theme.dart';
 import 'package:helty/src/nurses/inpatients/widgets/inpatient_layout_constants.dart';
 import 'package:helty/src/nurses/inpatients/widgets/inpatient_metrics.dart';
@@ -77,7 +78,7 @@ class _DoctorEncounterPatientHeaderState
             avatarUrl: widget.avatarUrl,
             firstName: widget.firstName,
             surname: widget.surname,
-            displayName: widget.patientName,
+            displayName: displayedPersonName(widget.patientName),
             size: 40,
             backgroundColor: InpatientMetrics.iconPurple,
             foregroundColor: Colors.white,
@@ -91,7 +92,7 @@ class _DoctorEncounterPatientHeaderState
               mainAxisSize: MainAxisSize.min,
               children: [
                 HeltyEllipsisText(
-                  text: widget.patientName,
+                  text: displayedPersonName(widget.patientName),
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: colorScheme.onSurface,
@@ -137,7 +138,7 @@ class _DoctorEncounterPatientHeaderState
           avatarUrl: widget.avatarUrl,
           firstName: widget.firstName,
           surname: widget.surname,
-          displayName: widget.patientName,
+          displayName: displayedPersonName(widget.patientName),
           size: avatarSize,
           backgroundColor: InpatientMetrics.iconPurple,
           foregroundColor: Colors.white,
@@ -150,7 +151,7 @@ class _DoctorEncounterPatientHeaderState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               HeltyEllipsisText(
-                text: widget.patientName,
+                text: displayedPersonName(widget.patientName),
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: colorScheme.onSurface,
@@ -238,9 +239,9 @@ class _DoctorEncounterPatientHeaderState
   }
 
   List<Widget> _infoCells(BuildContext context, double cellWidth) {
-    final doctor = widget.doctorName?.trim();
-    final created = widget.createdByName?.trim();
-    final updated = widget.lastUpdatedByName?.trim();
+    final doctor = displayedPersonNameOrNull(widget.doctorName);
+    final created = displayedPersonNameOrNull(widget.createdByName);
+    final updated = displayedPersonNameOrNull(widget.lastUpdatedByName);
     final insurance = widget.insurance?.trim();
     final chronic = widget.chronicConditions.join(', ');
 

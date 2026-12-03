@@ -1,6 +1,8 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
+import 'package:helty/src/core/utils/person_name_input.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -131,8 +133,8 @@ class _StaffEditFormState extends ConsumerState<_StaffEditForm> {
   void _syncFromStaff(Staff staff) {
     final selection = resolveStaffRoleSelection(staff);
     _staffIdCtrl.text = staff.staffId;
-    _firstNameCtrl.text = staff.firstName;
-    _lastNameCtrl.text = staff.lastName;
+    _firstNameCtrl.text = displayedPersonName(staff.firstName);
+    _lastNameCtrl.text = displayedPersonName(staff.lastName);
     _emailCtrl.text = staff.email ?? '';
     _phoneCtrl.text = staff.phone ?? '';
     _pharmacyRoleCtrl.text = staff.pharmacyRole ?? '';
@@ -382,6 +384,8 @@ class _StaffEditFormState extends ConsumerState<_StaffEditForm> {
                   Expanded(
                     child: TextFormField(
                       controller: _firstNameCtrl,
+                      textCapitalization: TextCapitalization.characters,
+                      inputFormatters: const [UpperCasePersonNameFormatter()],
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
                         labelText: 'First name *',
@@ -396,6 +400,8 @@ class _StaffEditFormState extends ConsumerState<_StaffEditForm> {
                   Expanded(
                     child: TextFormField(
                       controller: _lastNameCtrl,
+                      textCapitalization: TextCapitalization.characters,
+                      inputFormatters: const [UpperCasePersonNameFormatter()],
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
                         labelText: 'Last name *',

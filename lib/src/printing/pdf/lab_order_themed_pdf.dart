@@ -509,12 +509,41 @@ List<pw.Widget> _labEmbeddedAstSections(
 
 Future<pw.ImageProvider> _loadLabPdfLogo() => loadOrgPdfLogo();
 
+String _labCollectionDateLabel(
+  Iterable<
+    ({
+      LabOrderItem item,
+      DateTime? sampleCollectedAt,
+      DateTime? createdAt,
+    })
+  >
+  sources,
+) {
+  final labels = <String>[];
+  final seen = <String>{};
+  for (final source in sources) {
+    final instant =
+        source.item.sample?.collectionTime ??
+        source.sampleCollectedAt ??
+        source.createdAt;
+    if (instant == null) continue;
+    final label = DateFormatter.dateTime24(instant);
+    if (seen.add(label)) labels.add(label);
+  }
+  return labels.isEmpty ? '—' : labels.join(', ');
+}
+
 List<pw.Widget> _labPdfPatientRows(
   _LabPdfPalette palette,
   LabOrderPatient? patient, {
   required String reportDate,
   String? orderDate,
+  String? collectionDate,
 }) {
+  final age = DateFormatter.patientAgeLabel(
+    dob: patient?.dob,
+    ageYears: patient?.ageYears,
+  );
   return [
     palette.kv(
       'Full name',
@@ -527,8 +556,8 @@ List<pw.Widget> _labPdfPatientRows(
       palette.kv('Patient ID', patient!.patientId!.trim()),
     if (patient?.gender?.trim().isNotEmpty == true)
       palette.kv('Gender', patient!.gender!.trim()),
-    if (patient?.dob != null)
-      palette.kv('Age', DateFormatter.patientAgeFromDob(patient!.dob!)),
+    palette.kv('Age', age ?? '—'),
+    if (collectionDate != null) palette.kv('Collection Date', collectionDate),
     if (orderDate != null) palette.kv('Order date', orderDate),
     palette.kv('Report date', reportDate),
   ];
@@ -675,6 +704,14 @@ Future<List<int>> buildLabOrderPdf(LabOrder order, PdfPageFormat format) async {
                   order.patient,
                   reportDate: generatedStr,
                   orderDate: orderDateStr,
+                  collectionDate: _labCollectionDateLabel([
+                    for (final item in order.items)
+                      (
+                        item: item,
+                        sampleCollectedAt: order.sampleCollectedAt,
+                        createdAt: order.createdAt,
+                      ),
+                  ]),
                 ),
               ),
               pw.SizedBox(width: 14),
@@ -794,6 +831,14 @@ Future<List<int>> buildLabPatientItemsPdf({
                   palette,
                   patient,
                   reportDate: generatedStr,
+                  collectionDate: _labCollectionDateLabel([
+                    for (final entry in printable)
+                      (
+                        item: entry.item,
+                        sampleCollectedAt: entry.order.sampleCollectedAt,
+                        createdAt: entry.order.createdAt,
+                      ),
+                  ]),
                 ),
               ),
               pw.SizedBox(width: 14),

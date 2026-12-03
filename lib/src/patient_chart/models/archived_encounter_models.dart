@@ -1,3 +1,5 @@
+import '../../core/utils/patient_display_name.dart';
+
 /// Archived (scanned) historical encounter groups and documents.
 class ArchivedEncounterUploader {
   const ArchivedEncounterUploader({
@@ -15,7 +17,7 @@ class ArchivedEncounterUploader {
       if (firstName != null && firstName!.trim().isNotEmpty) firstName!.trim(),
       if (lastName != null && lastName!.trim().isNotEmpty) lastName!.trim(),
     ];
-    return parts.isEmpty ? 'Staff' : parts.join(' ');
+    return parts.isEmpty ? 'Staff' : displayedPersonName(parts.join(' '));
   }
 
   factory ArchivedEncounterUploader.fromJson(Map<String, dynamic>? json) {

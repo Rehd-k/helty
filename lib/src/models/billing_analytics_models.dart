@@ -1,4 +1,5 @@
 import 'package:helty/src/core/utils/api_decimal.dart';
+import 'package:helty/src/core/utils/patient_display_name.dart';
 
 // Models for GET /billing/analytics/* (see docs/billing-dashboard-api.md).
 
@@ -397,7 +398,7 @@ class RecentInvoiceRow {
     return RecentInvoiceRow(
       invoiceId: json['invoiceId']?.toString() ?? '',
       status: json['status']?.toString() ?? '',
-      patientName: json['patientName']?.toString() ?? '',
+      patientName: displayedPersonName(json['patientName']?.toString() ?? ''),
       date: date,
       amount: _toDouble(json['amount']),
     );

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/patient_display_name.dart';
+import '../core/utils/person_name_input.dart';
+
 /// Free-text doctor name used on a printed lab or radiology result.
 ///
 /// The value is not tied to a staff record. It saves when the field loses
@@ -28,7 +31,9 @@ class _ReportDoctorNameFieldState extends State<ReportDoctorNameField> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.value);
+    _controller = TextEditingController(
+      text: displayedPersonName(widget.value),
+    );
     _focus = FocusNode()..addListener(_onFocusChange);
   }
 
@@ -38,7 +43,7 @@ class _ReportDoctorNameFieldState extends State<ReportDoctorNameField> {
     if (!_focus.hasFocus &&
         oldWidget.value != widget.value &&
         _controller.text.trim() != widget.value.trim()) {
-      _controller.text = widget.value;
+      _controller.text = displayedPersonName(widget.value);
     }
   }
 
@@ -55,7 +60,7 @@ class _ReportDoctorNameFieldState extends State<ReportDoctorNameField> {
   }
 
   Future<void> _commit() async {
-    final next = _controller.text.trim();
+    final next = displayedPersonName(_controller.text);
     if (next == widget.value.trim() || _saving) return;
     setState(() => _saving = true);
     try {
@@ -71,7 +76,8 @@ class _ReportDoctorNameFieldState extends State<ReportDoctorNameField> {
       controller: _controller,
       focusNode: _focus,
       textInputAction: TextInputAction.done,
-      textCapitalization: TextCapitalization.words,
+      textCapitalization: TextCapitalization.characters,
+      inputFormatters: const [UpperCasePersonNameFormatter()],
       decoration: InputDecoration(
         labelText: 'Doctor',
         hintText: 'Type any name for the printed result',

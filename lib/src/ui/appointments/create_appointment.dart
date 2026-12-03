@@ -518,7 +518,7 @@ class _NewAppointmentPageState extends State<NewAppointmentScreen> {
                       (s) => DropdownMenuItem(
                         value: s,
                         child: Text(
-                          '${s.firstName} ${s.lastName} · ${s.staffRole}',
+                          '${s.fullName} · ${s.staffRole}',
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -733,7 +733,7 @@ class _NewAppointmentPageState extends State<NewAppointmentScreen> {
                     Icons.medical_information_outlined,
                     'Clinician',
                     _selectedDoctor != null
-                        ? '${_selectedDoctor!.firstName} ${_selectedDoctor!.lastName}'
+                        ? _selectedDoctor!.fullName
                         : '—',
                   ),
                   const Divider(height: 24),

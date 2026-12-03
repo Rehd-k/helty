@@ -1,3 +1,5 @@
+import '../../core/utils/patient_display_name.dart';
+
 /// Staff chat presence from `GET /chat/presence/:staffId` or online-users list.
 enum ChatPresenceStatus { online, away, offline, unknown }
 
@@ -73,7 +75,8 @@ class ChatPeerStaff {
   final String? firstName;
   final String? lastName;
 
-  String get fullName => '${firstName ?? ''} ${lastName ?? ''}'.trim();
+  String get fullName =>
+      displayedPersonName('${firstName ?? ''} ${lastName ?? ''}');
 
   static ChatPeerStaff? tryParse(dynamic o) {
     if (o is! Map) return null;

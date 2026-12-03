@@ -2,7 +2,6 @@
 
 import 'dart:convert';
 
-import 'package:helty/src/core/extensions/capitalizer.extention.dart';
 import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/core/utils/patient_initials.dart';
 import 'package:helty/src/core/utils/request_ward_ref.dart';
@@ -301,6 +300,7 @@ class LabOrder {
     this.ward,
     this.items = const [],
     this.createdAt,
+    this.sampleCollectedAt,
   });
 
   final String id;
@@ -314,16 +314,17 @@ class LabOrder {
   final RequestWardRef? ward;
   final List<LabOrderItem> items;
   final DateTime? createdAt;
+  final DateTime? sampleCollectedAt;
 
   /// Name printed as Doctor: the typed text, or the linked staff name.
   String get printDoctorName {
     final custom = reportDoctorName?.trim() ?? '';
-    if (custom.isNotEmpty) return custom;
+    if (custom.isNotEmpty) return displayedPersonName(custom);
     final staff = doctor;
     if (staff == null) return '';
     final pretty = staff.capitalizedDisplayName.trim();
-    if (pretty.isNotEmpty) return pretty;
-    return staff.displayName.trim();
+    if (pretty.isNotEmpty) return displayedPersonName(pretty);
+    return displayedPersonName(staff.displayName.trim());
   }
 
   String get wardDisplayLabel =>
@@ -353,6 +354,9 @@ class LabOrder {
     createdAt: json['createdAt'] != null
         ? DateTime.tryParse(json['createdAt'] as String)
         : null,
+    sampleCollectedAt: json['sampleCollectedAt'] != null
+        ? DateTime.tryParse(json['sampleCollectedAt'] as String)
+        : null,
   );
 
   Map<String, dynamic> toJson() => {
@@ -365,6 +369,8 @@ class LabOrder {
     if (ward != null) 'ward': {'id': ward!.id, 'name': ward!.name},
     'items': items.map((e) => e.toJson()).toList(),
     if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
+    if (sampleCollectedAt != null)
+      'sampleCollectedAt': sampleCollectedAt!.toIso8601String(),
   };
 
   LabOrder copyWith({
@@ -383,6 +389,7 @@ class LabOrder {
     ward: ward,
     items: items ?? this.items,
     createdAt: createdAt,
+    sampleCollectedAt: sampleCollectedAt,
   );
 
   /// Unique doctor names for a combined print, in first-seen order.
@@ -408,6 +415,7 @@ class LabOrderPatient {
     this.patientId,
     this.gender,
     this.dob,
+    this.ageYears,
     this.avatarUrl,
     this.email,
     this.phoneNumber,
@@ -421,6 +429,7 @@ class LabOrderPatient {
   final String? patientId;
   final String? gender;
   final DateTime? dob;
+  final int? ageYears;
   final String? avatarUrl;
   final String? email;
   final String? phoneNumber;
@@ -436,9 +445,9 @@ class LabOrderPatient {
     final parts = <String>[];
     for (final name in [title, firstName, otherName, surname]) {
       final trimmed = name?.trim() ?? '';
-      if (trimmed.isNotEmpty) parts.add(trimmed.capitalize());
+      if (trimmed.isNotEmpty) parts.add(trimmed);
     }
-    return parts.join(' ');
+    return displayedPersonName(parts.join(' '));
   }
 
   factory LabOrderPatient.fromJson(Map<String, dynamic> json) =>
@@ -453,6 +462,7 @@ class LabOrderPatient {
         dob: json['dob'] != null
             ? DateTime.tryParse(json['dob'] as String)
             : null,
+        ageYears: (json['ageYears'] as num?)?.toInt(),
         avatarUrl: avatarUrlFromJson(json),
         email: json['email'] as String?,
         phoneNumber: json['phoneNumber'] as String?,
@@ -467,6 +477,7 @@ class LabOrderPatient {
     if (patientId != null) 'patientId': patientId,
     if (gender != null) 'gender': gender,
     if (dob != null) 'dob': dob!.toIso8601String(),
+    if (ageYears != null) 'ageYears': ageYears,
     if (email != null) 'email': email,
     if (phoneNumber != null) 'phoneNumber': phoneNumber,
   };
@@ -487,16 +498,17 @@ class LabOrderStaff {
 
   bool get isPhysician => accountType == AccountType.physician;
 
-  String get displayName =>
-      [firstName, lastName].where((e) => e != null && e.isNotEmpty).join(' ');
+  String get displayName => displayedPersonName(
+    [firstName, lastName].where((e) => e != null && e.isNotEmpty).join(' '),
+  );
 
   String get capitalizedDisplayName {
     final parts = <String>[];
     for (final name in [firstName, lastName]) {
       final trimmed = name?.trim() ?? '';
-      if (trimmed.isNotEmpty) parts.add(trimmed.capitalize());
+      if (trimmed.isNotEmpty) parts.add(trimmed);
     }
-    return parts.join(' ');
+    return displayedPersonName(parts.join(' '));
   }
 
   factory LabOrderStaff.fromJson(Map<String, dynamic> json) => LabOrderStaff(

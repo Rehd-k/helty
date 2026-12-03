@@ -1,3 +1,4 @@
+import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:helty/src/emergency/models/ed_enums.dart';
 import 'package:helty/src/models/encounter_model.dart';
 
@@ -18,7 +19,7 @@ class EdAssignedDoctor {
       if (firstName != null && firstName!.trim().isNotEmpty) firstName!.trim(),
       if (lastName != null && lastName!.trim().isNotEmpty) lastName!.trim(),
     ];
-    return parts.isEmpty ? id : parts.join(' ');
+    return parts.isEmpty ? id : displayedPersonName(parts.join(' '));
   }
 
   factory EdAssignedDoctor.fromJson(Map<String, dynamic> json) {
@@ -100,7 +101,7 @@ class EmergencyVisitModel {
       id: json['id']?.toString() ?? json['encounterId']?.toString() ?? '',
       encounterId: json['encounterId']?.toString() ?? '',
       patientId: json['patientId']?.toString() ?? '',
-      patientName: json['patientName']?.toString(),
+      patientName: displayedPersonNameOrNull(json['patientName']?.toString()),
       chiefComplaint: json['chiefComplaint']?.toString(),
       arrivalAt: parseDt(json['arrivalAt']),
       arrivalMode: EdArrivalMode.fromString(json['arrivalMode']?.toString()),

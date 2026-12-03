@@ -23,7 +23,7 @@ void main() {
       expect(row.isPending, isTrue);
       expect(row.patient?.id, 'pat-uuid');
       expect(row.patient?.patientId, 'H-100');
-      expect(row.patient?.displayName, 'Ada Lovelace');
+      expect(row.patient?.displayName, 'ADA LOVELACE');
       expect(row.createdAt, isNotNull);
     });
 
@@ -88,7 +88,7 @@ void main() {
       });
       expect(child.id, 'child-uuid');
       expect(child.patientId, 'H-200');
-      expect(child.displayName, 'Alan Turing');
+      expect(child.displayName, 'ALAN TURING');
     });
 
     test('parses nested child patient', () {
@@ -102,7 +102,7 @@ void main() {
       });
       expect(child.id, 'child-uuid');
       expect(child.patientId, 'H-201');
-      expect(child.displayName, 'Grace Hopper');
+      expect(child.displayName, 'GRACE HOPPER');
     });
   });
 

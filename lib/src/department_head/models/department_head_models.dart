@@ -1,3 +1,4 @@
+import '../../core/utils/patient_display_name.dart';
 import '../../nursing/models/nursing_models.dart';
 
 class DepartmentStaffMember {
@@ -23,7 +24,7 @@ class DepartmentStaffMember {
   final String? phone;
   final bool isActive;
 
-  String get fullName => '$firstName $lastName';
+  String get fullName => displayedPersonName('$firstName $lastName');
 
   factory DepartmentStaffMember.fromJson(Map<String, dynamic> json) {
     return DepartmentStaffMember(
@@ -76,7 +77,9 @@ class DepartmentRosterEntry {
       notes: json['notes']?.toString(),
       staffName: staff == null
           ? null
-          : '${staff['firstName'] ?? ''} ${staff['lastName'] ?? ''}'.trim(),
+          : displayedPersonName(
+              '${staff['firstName'] ?? ''} ${staff['lastName'] ?? ''}',
+            ),
       staffRole: staff?['staffRole']?.toString(),
     );
   }

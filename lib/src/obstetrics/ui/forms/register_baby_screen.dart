@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/core/errors/app_exception.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/person_name_input.dart';
 import 'package:helty/src/obstetrics/services/obstetrics_service.dart';
 import 'package:helty/src/providers/service_providers.dart';
 import 'package:helty/src/obstetrics/ui/widgets/obstetrics_form_scaffold.dart';
@@ -116,6 +117,8 @@ class _ObstetricsRegisterBabyScreenState
           children: [
             TextFormField(
               controller: _firstNameCtrl,
+              textCapitalization: TextCapitalization.characters,
+              inputFormatters: const [UpperCasePersonNameFormatter()],
               decoration: const InputDecoration(
                 labelText: 'First name *',
                 border: OutlineInputBorder(),
@@ -126,6 +129,8 @@ class _ObstetricsRegisterBabyScreenState
             const SizedBox(height: 16),
             TextFormField(
               controller: _surnameCtrl,
+              textCapitalization: TextCapitalization.characters,
+              inputFormatters: const [UpperCasePersonNameFormatter()],
               decoration: const InputDecoration(
                 labelText: 'Surname *',
                 border: OutlineInputBorder(),
@@ -136,6 +141,8 @@ class _ObstetricsRegisterBabyScreenState
             const SizedBox(height: 16),
             TextFormField(
               controller: _otherNameCtrl,
+              textCapitalization: TextCapitalization.characters,
+              inputFormatters: const [UpperCasePersonNameFormatter()],
               decoration: const InputDecoration(
                 labelText: 'Other name',
                 border: OutlineInputBorder(),

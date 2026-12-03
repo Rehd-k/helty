@@ -1,3 +1,5 @@
+import '../core/utils/patient_display_name.dart';
+
 class AdminAuditStaff {
   const AdminAuditStaff({
     required this.id,
@@ -18,7 +20,7 @@ class AdminAuditStaff {
   String get displayName {
     final name = '$firstName $lastName'.trim();
     if (name.isEmpty) return staffId;
-    return '$name ($staffId)';
+    return '${displayedPersonName(name)} ($staffId)';
   }
 
   factory AdminAuditStaff.fromJson(Map<String, dynamic> json) {
