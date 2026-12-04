@@ -79,7 +79,8 @@ void main() {
       expect(names, contains('ConsultationPaymentReportRoute'));
       expect(names, contains('SuperAdminStaffListRoute'));
       expect(names, contains('SuperAdminStaffDetailRoute'));
-      expect(names, isNot(contains('HmoListRoute')));
+      expect(names, contains('HmoListRoute'));
+      expect(names, contains('HmoServicePricingRoute'));
     });
 
     test('lab and pharmacy registers lab, pharmacy, and hmo', () {
@@ -157,6 +158,10 @@ void main() {
           'LabDashboardRoute',
           AppProduct.diagnostics,
         ),
+        isTrue,
+      );
+      expect(
+        ProductRoutes.isRouteAllowed('HmoListRoute', AppProduct.diagnostics),
         isTrue,
       );
       expect(

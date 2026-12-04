@@ -65,8 +65,9 @@ void main() {
       expect(ProductEnvironment.isModuleEnabled(AppModule.physician), isFalse);
     });
 
-    test('diagnostics enables registration, billing, lab, radiology, and accounting',
-        () {
+    test(
+      'diagnostics enables registration, billing, lab, radiology, hmo, and accounting',
+      () {
       ProductEnvironment.bind(AppProduct.diagnostics);
       expect(ProductEnvironment.displayName, 'Helty Diagnostics');
       expect(
@@ -76,6 +77,7 @@ void main() {
           AppModule.billing,
           AppModule.laboratory,
           AppModule.radiology,
+          AppModule.hmo,
           AppModule.accounting,
         },
       );
@@ -243,10 +245,14 @@ void main() {
       );
     });
 
-    test('diagnostics product refuses pharmacy', () {
+    test('diagnostics product refuses pharmacy and allows hmo', () {
       ProductEnvironment.bind(AppProduct.diagnostics);
       expect(
         ProductModuleAccess.isAccountTypeAllowedForProduct('laboratory'),
+        isTrue,
+      );
+      expect(
+        ProductModuleAccess.isAccountTypeAllowedForProduct('hmo'),
         isTrue,
       );
       expect(
@@ -263,6 +269,7 @@ void main() {
       expect(types, contains(AccountType.billing));
       expect(types, contains(AccountType.laboratory));
       expect(types, contains(AccountType.radiology));
+      expect(types, contains(AccountType.hmo));
       expect(types, contains(AccountType.accounting));
       expect(types, contains(AccountType.super_admin));
       expect(types, isNot(contains(AccountType.pharmacy)));
@@ -333,7 +340,14 @@ void main() {
       final hubs = ProductModuleAccess.allowedHubDepartments();
       expect(
         hubs.map((h) => h.previewAccountType).toSet(),
-        {'billing', 'laboratory', 'radiology', 'front_desk', 'accounting'},
+        {
+          'billing',
+          'laboratory',
+          'radiology',
+          'front_desk',
+          'hmo',
+          'accounting',
+        },
       );
     });
   });

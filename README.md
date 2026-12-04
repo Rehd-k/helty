@@ -8,8 +8,10 @@ The same source tree builds four products:
 |---|---|---|
 | Helty (full hospital) | `lib/main.dart` | Every module |
 | Helty Pharmacy | `lib/main_pharmacy.dart` | Registration, billing, pharmacy, accounting |
-| Helty Diagnostics | `lib/main_diagnostics.dart` | Registration, billing, laboratory, radiology, accounting |
+| Helty Diagnostics | `lib/main_diagnostics.dart` | Registration, billing, laboratory, radiology, HMO, accounting |
 | Helty Lab & Pharmacy | `lib/main_lab_pharmacy.dart` | Registration, billing, pharmacy, laboratory, HMO, accounting |
+
+<!-- flutter build windows -v -t lib/main_diagnostics.dart       -->
 
 ## Documentation
 

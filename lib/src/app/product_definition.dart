@@ -90,6 +90,7 @@ const kDiagnosticsProduct = ProductDefinition(
     AppModule.billing,
     AppModule.laboratory,
     AppModule.radiology,
+    AppModule.hmo,
     AppModule.accounting,
   },
 );

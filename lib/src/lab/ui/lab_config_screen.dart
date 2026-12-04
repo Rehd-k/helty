@@ -215,7 +215,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
     List<LabTest> visibleTests(List<LabTest> tests, {required bool nameMatch}) {
       final scoped = _activeOnly
           ? tests.where((test) => test.isActive).toList()
-          : tests;
+          : List<LabTest>.of(tests);
       if (query.isEmpty || nameMatch) {
         scoped.sort((a, b) => compareLabText(a.name, b.name));
         return scoped;
@@ -235,7 +235,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
       if (_categoryFilterId != null && category.id != _categoryFilterId) {
         continue;
       }
-      final all = buckets[category.id] ?? const <LabTest>[];
+      final all = buckets[category.id] ?? <LabTest>[];
       final nameMatch =
           query.isEmpty ||
           category.name.toLowerCase().contains(query) ||

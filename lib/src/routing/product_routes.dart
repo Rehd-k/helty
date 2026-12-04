@@ -17,7 +17,7 @@ import 'route_module_map.dart';
 ///
 /// Hospital = shared + registration + billing + pharmacy + lab + radiology + hospital-only.
 /// Pharmacy = shared + registration + billing + pharmacy + accounting.
-/// Diagnostics = shared + registration + billing + laboratory + radiology + accounting.
+/// Diagnostics = shared + registration + billing + laboratory + radiology + HMO + accounting.
 /// Lab & pharmacy = shared + registration + billing + pharmacy + laboratory + HMO + accounting.
 class ProductRoutes {
   ProductRoutes._();

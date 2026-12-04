@@ -38,7 +38,7 @@ COPY . .
   ARG ORG_WEBSITE=https://streamtrustdiagnostic.com
   ARG ORG_LOGO=assets/streamtrust_logo.png
   ARG API_BASE_URL=https://backend.streamtrustdiagnostics.com/
-  ARG ORG_TAGLINES=Streamtrust Medical Diagnostic Center is a leading provider of medical diagnostic services in Uyo, Nigeria. We offer a wide range of services including medical diagnostic services, medical diagnostic services, and medical diagnostic services.
+  ARG ORG_TAGLINES=Digital Mammography, Ultrasound Scan, Digital X-ray, Automated Laboratory, ECG, Comprehensive Health Check, Pap smear.
   # hospital (default) | diagnostics | pharmacy
   ARG APP_PRODUCT=diagnostics
 

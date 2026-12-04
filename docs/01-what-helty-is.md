@@ -12,7 +12,7 @@ Patients do not use this app as their chart portal. A separate patient applicati
 |---|---|---|---|
 | Hospital | `kHospitalProduct` | Helty | Every `AppModule` |
 | Pharmacy | `kPharmacyProduct` | Helty Pharmacy | registration, billing, pharmacy, accounting |
-| Diagnostics | `kDiagnosticsProduct` | Helty Diagnostics | registration, billing, laboratory, radiology, accounting |
+| Diagnostics | `kDiagnosticsProduct` | Helty Diagnostics | registration, billing, laboratory, radiology, hmo, accounting |
 | Lab & pharmacy | `kLabPharmacyProduct` | Helty Lab & Pharmacy | registration, billing, pharmacy, laboratory, hmo, accounting |
 
 `AppModule` values are: `registration`, `billing`, `pharmacy`, `laboratory`, `radiology`, `nursing`, `physician`, `purchases`, `dialysis`, `theatre`, `store`, `accounting`, `hmo`, `medicalRecords`, `ict`, `housekeeping`, `administration`.
