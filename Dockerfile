@@ -23,24 +23,24 @@ COPY . .
 # .env is gitignored, so Coolify/git builds never have it — but pubspec
 # declares it as a Flutter asset, so the file must exist before `flutter build`.
 # Pass these as Coolify "Build Arguments" (or build-time env vars).
-# ARG ORG_NAME=Ibom Multispecialty Hospital
-# ARG ORG_ADDRESSES=Ikot Ekpene - Uyo Rd, Uyo, Akwa Ibom
-# ARG ORG_PHONES=0802 181 4674
-# ARG ORG_EMAILS=info@imsh.ng
-# ARG ORG_WEBSITE=https://imsh.ng
-# ARG ORG_LOGO=assets/imsh.png
-# ARG API_BASE_URL=https://api.imsh.ng
+ARG ORG_NAME=Ibom Multispecialty Hospital
+ARG ORG_ADDRESSES=Ikot Ekpene - Uyo Rd, Uyo, Akwa Ibom
+ARG ORG_PHONES=0802 181 4674
+ARG ORG_EMAILS=info@imsh.ng
+ARG ORG_WEBSITE=https://imsh.ng
+ARG ORG_LOGO=assets/imsh.png
+ARG API_BASE_URL=https://api.imsh.ng
 
-  ARG ORG_NAME=Streamtrust Medical Diagnostic Center
-  ARG ORG_ADDRESSES=1 Udobio Street, Off Ikot Ekpene Road, Uyo, Akwa Ibom
-  ARG ORG_PHONES=0813 511 5577 
-  ARG ORG_EMAILS=info@streamtrustdiagnostic.com
-  ARG ORG_WEBSITE=https://streamtrustdiagnostic.com
-  ARG ORG_LOGO=assets/streamtrust_logo.png
-  ARG API_BASE_URL=https://backend.streamtrustdiagnostics.com/
-  ARG ORG_TAGLINES=Digital Mammography, Ultrasound Scan, Digital X-ray, Automated Laboratory, ECG, Comprehensive Health Check, Pap smear.
-  # hospital (default) | diagnostics | pharmacy
-  ARG APP_PRODUCT=diagnostics
+  # ARG ORG_NAME=Streamtrust Medical Diagnostic Center
+  # ARG ORG_ADDRESSES=1 Udobio Street, Off Ikot Ekpene Road, Uyo, Akwa Ibom
+  # ARG ORG_PHONES=0813 511 5577 
+  # ARG ORG_EMAILS=info@streamtrustdiagnostic.com
+  # ARG ORG_WEBSITE=https://streamtrustdiagnostic.com
+  # ARG ORG_LOGO=assets/streamtrust_logo.png
+  # ARG API_BASE_URL=https://backend.streamtrustdiagnostics.com/
+  # ARG ORG_TAGLINES=Digital Mammography, Ultrasound Scan, Digital X-ray, Automated Laboratory, ECG, Comprehensive Health Check, Pap smear.
+  # # hospital (default) | diagnostics | pharmacy
+  # ARG APP_PRODUCT=diagnostics
 
 # ARG ORG_NAME=OrthoConsult365 Specialist Hospital
 # ARG ORG_ADDRESSES=14 Ime Okon Avenue Osongama Estate Uyo 

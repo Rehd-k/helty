@@ -4,6 +4,7 @@ import '../../models/admission_model.dart';
 import '../../models/ward_models.dart';
 import '../../services/admission_service.dart';
 import '../../services/ward_service.dart';
+import 'ward_stay_timeline.dart';
 
 /// Ward and bed picker for an active admission. Used by nurses on the inpatient
 /// chart and by doctors on the encounter admission tab.
@@ -337,13 +338,31 @@ class _AdmissionWardLocationSectionState
     return const SizedBox.shrink();
   }
 
+  Widget _buildStayTimeline() {
+    final segments = _admission.wardStaySegments;
+    if (segments.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: WardStayTimeline(
+        segments: segments,
+        compact: widget.compact,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
 
     if (widget.readOnly) {
-      return _buildCurrentLocationBanner(theme, cs);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildCurrentLocationBanner(theme, cs),
+          _buildStayTimeline(),
+        ],
+      );
     }
 
     return Column(
@@ -370,6 +389,7 @@ class _AdmissionWardLocationSectionState
             label: const Text('Update location'),
           ),
         ),
+        _buildStayTimeline(),
       ],
     );
   }

@@ -149,10 +149,10 @@ class InvestigationBreakdownTables extends StatelessWidget {
                     .toList(),
         );
         final deptTable = _BreakdownTable(
-          title: 'By department',
-          icon: Icons.apartment_outlined,
+          title: 'By ward',
+          icon: Icons.local_hospital_outlined,
           iconColor: LabClinicalUi.iconTeal,
-          columns: const ['Department', 'Count', 'Amount'],
+          columns: const ['Ward', 'Count', 'Amount'],
           rows: summary.byDepartment
               .map(
                 (r) => [

@@ -46,37 +46,60 @@ class InvestigationDepartmentBreakdownRow {
   }
 }
 
+class InvestigationPatientsByDay {
+  const InvestigationPatientsByDay({
+    required this.date,
+    required this.patientCount,
+  });
+
+  final String date;
+  final int patientCount;
+
+  factory InvestigationPatientsByDay.fromJson(Map<String, dynamic> json) {
+    return InvestigationPatientsByDay(
+      date: json['date']?.toString() ?? '',
+      patientCount: (json['patientCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 class InvestigationSummary {
   const InvestigationSummary({
     this.fromDate,
     this.toDate,
     this.totalCount = 0,
+    this.totalPatients = 0,
     this.totalAmount = 0,
     this.sampleCollectedCount,
     this.samplePendingCount,
     this.byTestName = const [],
     this.byDepartment = const [],
+    this.patientsByDay = const [],
   });
 
   final DateTime? fromDate;
   final DateTime? toDate;
   final int totalCount;
+  final int totalPatients;
   final num totalAmount;
   final int? sampleCollectedCount;
   final int? samplePendingCount;
   final List<InvestigationBreakdownRow> byTestName;
   final List<InvestigationDepartmentBreakdownRow> byDepartment;
+  final List<InvestigationPatientsByDay> patientsByDay;
 
   factory InvestigationSummary.fromJson(Map<String, dynamic> json) {
     return InvestigationSummary(
       fromDate: _parseDate(json['fromDate']),
       toDate: _parseDate(json['toDate']),
       totalCount: (json['totalCount'] as num?)?.toInt() ?? 0,
+      totalPatients: (json['totalPatients'] as num?)?.toInt() ?? 0,
       totalAmount: (json['totalAmount'] as num?) ?? 0,
       sampleCollectedCount: (json['sampleCollectedCount'] as num?)?.toInt(),
       samplePendingCount: (json['samplePendingCount'] as num?)?.toInt(),
       byTestName: _parseBreakdown(json['byTestName']),
       byDepartment: _parseDepartmentBreakdown(json['byDepartment']),
+      patientsByDay: _parsePatientsByDay(json['patientsByDay']),
     );
   }
 }
@@ -227,21 +250,99 @@ class InvestigationListRow {
   }
 }
 
+class InvestigationPatientGroup {
+  const InvestigationPatientGroup({
+    required this.patientName,
+    required this.testCount,
+    required this.totalAmount,
+    this.patient,
+    this.tests = const [],
+  });
+
+  final InvestigationPatientRef? patient;
+  final String patientName;
+  final int testCount;
+  final num totalAmount;
+  final List<InvestigationListRow> tests;
+
+  String get resolvedPatientName {
+    final printed = patientName.trim();
+    if (printed.isNotEmpty) return displayedPersonName(printed);
+    return patient?.displayName ?? '—';
+  }
+
+  factory InvestigationPatientGroup.fromJson(Map<String, dynamic> json) {
+    final rawTests = json['tests'];
+    final tests = rawTests is List
+        ? rawTests
+            .whereType<Map>()
+            .map(
+              (e) => InvestigationListRow.fromJson(
+                Map<String, dynamic>.from(e),
+              ),
+            )
+            .toList()
+        : <InvestigationListRow>[];
+
+    return InvestigationPatientGroup(
+      patient: json['patient'] is Map<String, dynamic>
+          ? InvestigationPatientRef.fromJson(
+              json['patient'] as Map<String, dynamic>,
+            )
+          : null,
+      patientName: json['patientName']?.toString() ?? '',
+      testCount: (json['testCount'] as num?)?.toInt() ?? tests.length,
+      totalAmount: (json['totalAmount'] as num?) ??
+          tests.fold<num>(0, (sum, t) => sum + t.amount),
+      tests: tests,
+    );
+  }
+}
+
 class InvestigationListResponse {
   const InvestigationListResponse({
     this.data = const [],
+    this.patientGroups = const [],
     this.total = 0,
     this.skip = 0,
     this.take = 20,
+    this.groupBy,
   });
 
   final List<InvestigationListRow> data;
+  final List<InvestigationPatientGroup> patientGroups;
   final int total;
   final int skip;
   final int take;
+  final String? groupBy;
+
+  bool get isPatientGrouped => groupBy == 'patient';
 
   factory InvestigationListResponse.fromJson(Map<String, dynamic> json) {
+    final groupBy = json['groupBy']?.toString();
     final raw = json['data'];
+
+    if (groupBy == 'patient') {
+      final groups = raw is List
+          ? raw
+              .whereType<Map>()
+              .map(
+                (e) => InvestigationPatientGroup.fromJson(
+                  Map<String, dynamic>.from(e),
+                ),
+              )
+              .toList()
+          : <InvestigationPatientGroup>[];
+
+      return InvestigationListResponse(
+        patientGroups: groups,
+        total: (json['total'] as num?)?.toInt() ?? groups.length,
+        skip: (json['skip'] as num?)?.toInt() ?? 0,
+        take: (json['take'] as num?)?.toInt() ?? 20,
+        groupBy: groupBy,
+      );
+    }
+
     final rows = raw is List
         ? raw
             .whereType<Map>()
@@ -256,6 +357,7 @@ class InvestigationListResponse {
       total: (json['total'] as num?)?.toInt() ?? rows.length,
       skip: (json['skip'] as num?)?.toInt() ?? 0,
       take: (json['take'] as num?)?.toInt() ?? 20,
+      groupBy: groupBy,
     );
   }
 }
@@ -285,5 +387,17 @@ List<InvestigationDepartmentBreakdownRow> _parseDepartmentBreakdown(
       .map((e) => InvestigationDepartmentBreakdownRow.fromJson(
             Map<String, dynamic>.from(e),
           ))
+      .toList();
+}
+
+List<InvestigationPatientsByDay> _parsePatientsByDay(dynamic raw) {
+  if (raw is! List) return const [];
+  return raw
+      .whereType<Map>()
+      .map(
+        (e) => InvestigationPatientsByDay.fromJson(
+          Map<String, dynamic>.from(e),
+        ),
+      )
       .toList();
 }

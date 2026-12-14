@@ -99,6 +99,7 @@ class LabPageHeader extends StatefulWidget {
     required this.icon,
     required this.iconColor,
     this.compact = false,
+    this.trailing,
   });
 
   final String title;
@@ -106,6 +107,7 @@ class LabPageHeader extends StatefulWidget {
   final IconData icon;
   final Color iconColor;
   final bool compact;
+  final Widget? trailing;
 
   @override
   State<LabPageHeader> createState() => _LabPageHeaderState();
@@ -218,6 +220,10 @@ class _LabPageHeaderState extends State<LabPageHeader> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           title,
+          if (widget.trailing != null) ...[
+            const SizedBox(height: 8),
+            widget.trailing!,
+          ],
           const SizedBox(height: 8),
           Align(alignment: Alignment.centerLeft, child: clock),
         ],
@@ -228,6 +234,10 @@ class _LabPageHeaderState extends State<LabPageHeader> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(child: title),
+        if (widget.trailing != null) ...[
+          widget.trailing!,
+          const SizedBox(width: 10),
+        ],
         clock,
       ],
     );

@@ -9,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 enum InvestigationsReportMode {
   detail,
+  detailByPatient,
   summaryByTest,
   summaryByDepartment,
 }
@@ -19,6 +20,7 @@ Future<List<int>> buildInvestigationsReportPdf({
   required String? subtitle,
   required InvestigationsReportMode mode,
   List<InvestigationListRow> detailRows = const [],
+  List<InvestigationPatientGroup> patientGroups = const [],
   InvestigationSummary? summary,
   num? totalAmount,
   int? totalCount,
@@ -147,6 +149,89 @@ Future<List<int>> buildInvestigationsReportPdf({
     );
   }
 
+  pw.Widget buildPatientDetailTable() {
+    final headers = ['Patient', 'Tests', 'Amount', 'Latest'];
+    final dataRows = patientGroups.asMap().entries.map((entry) {
+      final group = entry.value;
+      final stripe = entry.key.isEven ? PdfColors.white : surface;
+      final testNames = group.tests.map((t) => t.testName).toSet().join(', ');
+      DateTime? latest;
+      for (final t in group.tests) {
+        final at = t.createdAt;
+        if (at == null) continue;
+        if (latest == null || at.isAfter(latest)) latest = at;
+      }
+      return pw.TableRow(
+        decoration: pw.BoxDecoration(color: stripe),
+        children: [
+          bodyCell(group.resolvedPatientName),
+          bodyCell(
+            '${group.testCount}${testNames.isEmpty ? '' : ' · $testNames'}',
+          ),
+          bodyCell(group.totalAmount.toFinancial(isMoney: true)),
+          bodyCell(latest != null ? DateFormatter.dateTime(latest) : '—'),
+        ],
+      );
+    }).toList();
+
+    final count = totalCount ?? patientGroups.length;
+    final amount = totalAmount ??
+        patientGroups.fold<num>(0, (sum, g) => sum + g.totalAmount);
+
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: [
+        pw.Table(
+          border: pw.TableBorder.all(color: border, width: 0.5),
+          columnWidths: {
+            0: const pw.FlexColumnWidth(2.2),
+            1: const pw.FlexColumnWidth(2.6),
+            2: const pw.FlexColumnWidth(1.2),
+            3: const pw.FlexColumnWidth(1.6),
+          },
+          children: [
+            tableHeaderRow(headers),
+            if (dataRows.isEmpty)
+              pw.TableRow(
+                children: [
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.all(12),
+                    child: pw.Text(
+                      'No patients match the filter.',
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        color: textMuted,
+                        fontStyle: pw.FontStyle.italic,
+                      ),
+                    ),
+                  ),
+                  bodyCell(''),
+                  bodyCell(''),
+                  bodyCell(''),
+                ],
+              )
+            else
+              ...dataRows,
+          ],
+        ),
+        if (dataRows.isNotEmpty) ...[
+          pw.SizedBox(height: 10),
+          pw.Align(
+            alignment: pw.Alignment.centerRight,
+            child: pw.Text(
+              'Total: $count patients · ${amount.toFinancial(isMoney: true)}',
+              style: pw.TextStyle(
+                fontSize: 9,
+                fontWeight: pw.FontWeight.bold,
+                color: primary,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   pw.Widget buildSummaryByTestTable() {
     final rows = summary?.byTestName ?? const [];
     return pw.Table(
@@ -184,7 +269,7 @@ Future<List<int>> buildInvestigationsReportPdf({
         2: const pw.FlexColumnWidth(1.5),
       },
       children: [
-        tableHeaderRow(['Department', 'Count', 'Amount']),
+        tableHeaderRow(['Ward', 'Count', 'Amount']),
         ...rows.asMap().entries.map((entry) {
           final row = entry.value;
           final stripe = entry.key.isEven ? PdfColors.white : surface;
@@ -294,6 +379,7 @@ Future<List<int>> buildInvestigationsReportPdf({
         pw.SizedBox(height: 14),
         switch (mode) {
           InvestigationsReportMode.detail => buildDetailTable(),
+          InvestigationsReportMode.detailByPatient => buildPatientDetailTable(),
           InvestigationsReportMode.summaryByTest => buildSummaryByTestTable(),
           InvestigationsReportMode.summaryByDepartment =>
             buildSummaryByDepartmentTable(),

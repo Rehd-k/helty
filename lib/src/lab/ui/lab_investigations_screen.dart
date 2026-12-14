@@ -14,6 +14,8 @@ import '../../helper/theme.dart';
 import '../../investigations/models/investigation_models.dart';
 import '../../investigations/models/investigation_query_params.dart';
 import '../../investigations/providers/investigation_providers.dart';
+import '../../investigations/widgets/investigation_charts.dart';
+import '../../investigations/widgets/investigation_patient_list.dart';
 import '../../investigations/widgets/investigations_report_widgets.dart';
 import '../../lab/models/lab_models.dart';
 import '../../lab/providers/lab_providers.dart';
@@ -22,6 +24,8 @@ import '../../models/super_admin_department_preview.dart';
 import '../../printing/pdf/investigations_report_pdf.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/helty_surface.dart';
+
+enum _InvestigationPage { summary, patients, charts }
 
 @RoutePage()
 class LabInvestigationsScreen extends ConsumerStatefulWidget {
@@ -46,6 +50,7 @@ class _LabInvestigationsScreenState
   InvestigationSortOrder _sortOrder = InvestigationSortOrder.desc;
   int _skip = 0;
   bool _exporting = false;
+  _InvestigationPage _page = _InvestigationPage.summary;
 
   @override
   void initState() {
@@ -63,7 +68,10 @@ class _LabInvestigationsScreenState
     super.dispose();
   }
 
-  InvestigationsQueryParams _buildParams({bool forSummary = false}) {
+  InvestigationsQueryParams _buildParams({
+    bool forSummary = false,
+    bool groupByPatient = false,
+  }) {
     return InvestigationsQueryParams(
       fromDate: AppTimezone.dateTime(
         _dateRange.start.year,
@@ -83,6 +91,7 @@ class _LabInvestigationsScreenState
       status: _status,
       categoryId: _categoryId,
       sampleCollected: _sampleCollected,
+      groupBy: groupByPatient ? 'patient' : null,
       sortBy: _sortBy,
       sortOrder: _sortOrder,
       skip: forSummary ? 0 : _skip,
@@ -91,6 +100,10 @@ class _LabInvestigationsScreenState
   }
 
   void _refresh() {
+    invalidateInvestigationCaches(
+      ref,
+      labParams: _buildParams(groupByPatient: true),
+    );
     invalidateInvestigationCaches(ref, labParams: _buildParams());
     invalidateInvestigationCaches(
       ref,
@@ -164,6 +177,8 @@ class _LabInvestigationsScreenState
     return slug.replaceAll(RegExp(r'^_|_$'), '');
   }
 
+  static const _exportPageSize = 100;
+
   Future<List<InvestigationListRow>> _fetchRowsForExport({
     required int take,
     String? testName,
@@ -172,23 +187,68 @@ class _LabInvestigationsScreenState
     if (take <= 0) return const [];
 
     final base = _buildParams(forSummary: true);
-    final params = InvestigationsQueryParams(
-      fromDate: base.fromDate,
-      toDate: base.toDate,
-      testName: testName ?? base.testName,
-      status: base.status,
-      departmentId: departmentId ?? base.departmentId,
-      categoryId: base.categoryId,
-      sampleCollected: base.sampleCollected,
-      sortBy: base.sortBy,
-      sortOrder: base.sortOrder,
-      skip: 0,
-      take: take,
-    );
-    final response = await ref
-        .read(labApiServiceProvider)
-        .getInvestigations(params);
-    return response.data;
+    final api = ref.read(labApiServiceProvider);
+    final rows = <InvestigationListRow>[];
+    var skip = 0;
+    while (skip < take) {
+      final pageTake = (take - skip).clamp(1, _exportPageSize).toInt();
+      final response = await api.getInvestigations(
+        InvestigationsQueryParams(
+          fromDate: base.fromDate,
+          toDate: base.toDate,
+          testName: testName ?? base.testName,
+          status: base.status,
+          departmentId: departmentId ?? base.departmentId,
+          categoryId: base.categoryId,
+          sampleCollected: base.sampleCollected,
+          sortBy: base.sortBy,
+          sortOrder: base.sortOrder,
+          skip: skip,
+          take: pageTake,
+        ),
+      );
+      rows.addAll(response.data);
+      if (response.data.isEmpty || response.data.length < pageTake) break;
+      skip += response.data.length;
+    }
+    return rows;
+  }
+
+  Future<List<InvestigationPatientGroup>> _fetchPatientGroupsForExport({
+    required int take,
+  }) async {
+    if (take <= 0) return const [];
+
+    final base = _buildParams(forSummary: true, groupByPatient: true);
+    final api = ref.read(labApiServiceProvider);
+    final groups = <InvestigationPatientGroup>[];
+    var skip = 0;
+    while (skip < take) {
+      final pageTake = (take - skip).clamp(1, _exportPageSize).toInt();
+      final response = await api.getInvestigations(
+        InvestigationsQueryParams(
+          fromDate: base.fromDate,
+          toDate: base.toDate,
+          testName: base.testName,
+          status: base.status,
+          departmentId: base.departmentId,
+          categoryId: base.categoryId,
+          sampleCollected: base.sampleCollected,
+          groupBy: 'patient',
+          sortBy: base.sortBy,
+          sortOrder: base.sortOrder,
+          skip: skip,
+          take: pageTake,
+        ),
+      );
+      groups.addAll(response.patientGroups);
+      if (response.patientGroups.isEmpty ||
+          response.patientGroups.length < pageTake) {
+        break;
+      }
+      skip += response.patientGroups.length;
+    }
+    return groups;
   }
 
   Future<void> _runExport(Future<void> Function() action) async {
@@ -211,6 +271,7 @@ class _LabInvestigationsScreenState
     required String? subtitle,
     required InvestigationsReportMode mode,
     List<InvestigationListRow> detailRows = const [],
+    List<InvestigationPatientGroup> patientGroups = const [],
     InvestigationSummary? summary,
     num? totalAmount,
     int? totalCount,
@@ -223,6 +284,7 @@ class _LabInvestigationsScreenState
           subtitle: subtitle,
           mode: mode,
           detailRows: detailRows,
+          patientGroups: patientGroups,
           summary: summary,
           totalAmount: totalAmount,
           totalCount: totalCount,
@@ -238,6 +300,7 @@ class _LabInvestigationsScreenState
     required String? subtitle,
     required InvestigationsReportMode mode,
     List<InvestigationListRow> detailRows = const [],
+    List<InvestigationPatientGroup> patientGroups = const [],
     InvestigationSummary? summary,
     num? totalAmount,
     int? totalCount,
@@ -248,6 +311,7 @@ class _LabInvestigationsScreenState
       subtitle: subtitle,
       mode: mode,
       detailRows: detailRows,
+      patientGroups: patientGroups,
       summary: summary,
       totalAmount: totalAmount,
       totalCount: totalCount,
@@ -262,22 +326,57 @@ class _LabInvestigationsScreenState
     final summary = ref
         .read(labInvestigationsSummaryProvider(_buildParams(forSummary: true)))
         .value;
-    final total = summary?.totalCount ?? 0;
+    final byPatient = _page == _InvestigationPage.patients;
+    final total = byPatient
+        ? (summary?.totalPatients ?? 0)
+        : (summary?.totalCount ?? 0);
     if (total <= 0) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('No investigations to export.')),
+        SnackBar(
+          content: Text(
+            byPatient
+                ? 'No patients to export.'
+                : 'No investigations to export.',
+          ),
+        ),
       );
       return;
     }
 
     await _runExport(() async {
-      final rows = await _fetchRowsForExport(take: total);
-      final title = 'Lab Investigations';
-      final subtitle = _exportSubtitle();
-      final amount =
-          summary?.totalAmount ??
-          rows.fold<num>(0, (sum, row) => sum + row.amount);
+      final subtitle = _exportSubtitle(
+        extra: byPatient ? 'Grouped by patient' : null,
+      );
+      final amount = summary?.totalAmount ?? 0;
 
+      if (byPatient) {
+        final groups = await _fetchPatientGroupsForExport(take: total);
+        final title = 'Lab Investigations — Patients';
+        if (share) {
+          await _shareReport(
+            filename: 'lab_investigations_patients_${_dateSlug()}.pdf',
+            title: title,
+            subtitle: subtitle,
+            mode: InvestigationsReportMode.detailByPatient,
+            patientGroups: groups,
+            totalAmount: amount,
+            totalCount: groups.length,
+          );
+        } else {
+          await _printReport(
+            title: title,
+            subtitle: subtitle,
+            mode: InvestigationsReportMode.detailByPatient,
+            patientGroups: groups,
+            totalAmount: amount,
+            totalCount: groups.length,
+          );
+        }
+        return;
+      }
+
+      final rows = await _fetchRowsForExport(take: total);
+      const title = 'Lab Investigations';
       if (share) {
         await _shareReport(
           filename: 'lab_investigations_${_dateSlug()}.pdf',
@@ -286,7 +385,7 @@ class _LabInvestigationsScreenState
           mode: InvestigationsReportMode.detail,
           detailRows: rows,
           totalAmount: amount,
-          totalCount: total,
+          totalCount: rows.length,
         );
       } else {
         await _printReport(
@@ -295,7 +394,7 @@ class _LabInvestigationsScreenState
           mode: InvestigationsReportMode.detail,
           detailRows: rows,
           totalAmount: amount,
-          totalCount: total,
+          totalCount: rows.length,
         );
       }
     });
@@ -346,12 +445,11 @@ class _LabInvestigationsScreenState
     }
 
     await _runExport(() async {
-      const title = 'Lab Investigations — By Department';
+      const title = 'Lab Investigations — By Ward';
       final subtitle = _exportSubtitle();
       if (share) {
         await _shareReport(
-          filename:
-              'lab_investigations_summary_by_department_${_dateSlug()}.pdf',
+          filename: 'lab_investigations_summary_by_ward_${_dateSlug()}.pdf',
           title: title,
           subtitle: subtitle,
           mode: InvestigationsReportMode.summaryByDepartment,
@@ -429,7 +527,7 @@ class _LabInvestigationsScreenState
         departmentId: departmentId,
       );
       final title = 'Lab Investigations — $departmentName';
-      final subtitle = _exportSubtitle(extra: 'Department: $departmentName');
+      final subtitle = _exportSubtitle(extra: 'Ward: $departmentName');
       final amount = rows.fold<num>(0, (sum, row) => sum + row.amount);
 
       if (share) {
@@ -494,16 +592,19 @@ class _LabInvestigationsScreenState
     }
 
     final summaryParams = _buildParams(forSummary: true);
-    final listParams = _buildParams();
+    final patientListParams = _buildParams(groupByPatient: true);
     final summaryAsync = ref.watch(
       labInvestigationsSummaryProvider(summaryParams),
     );
-    final listAsync = ref.watch(labInvestigationsListProvider(listParams));
+    final patientListAsync = ref.watch(
+      labInvestigationsListProvider(patientListParams),
+    );
     final categoriesAsync = ref.watch(labCategoriesFutureProvider);
     final summary = summaryAsync.value;
-    final list = listAsync.value;
-    final loadingList = listAsync.isLoading && list == null;
-    final listError = listAsync.asError?.error;
+    final patientList = patientListAsync.value;
+    final loadingPatients =
+        patientListAsync.isLoading && patientList == null;
+    final patientListError = patientListAsync.asError?.error;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -516,19 +617,28 @@ class _LabInvestigationsScreenState
           final compact = width < LabClinicalUi.cardBreakpoint;
           final showSideBySide = width >= LabClinicalUi.sidebarBreakpoint;
           final useSnapKpis = width < 520;
-          final useCards = compact;
 
           final header = LabPageHeader(
             title: 'Investigation reports',
-            subtitle:
-                'Summaries and line items for lab tests in the selected range.',
+            subtitle: _pageSubtitle,
             icon: Icons.assessment_outlined,
             iconColor: LabClinicalUi.iconIndigo,
             compact: compact,
+            trailing: SizedBox(
+              width: compact ? 150 : 180,
+              child: _pageDropdown(context),
+            ),
           );
           final kpis = LabKpiStrip(
             useSnapStrip: useSnapKpis,
             items: [
+              LabKpiItem(
+                label: 'Patients',
+                value: summary == null ? '—' : '${summary.totalPatients}',
+                caption: 'Distinct patients in range',
+                icon: Icons.people_outline,
+                accent: LabClinicalUi.iconIndigo,
+              ),
               LabKpiItem(
                 label: 'Investigations',
                 value: summary == null ? '—' : '${summary.totalCount}',
@@ -601,34 +711,12 @@ class _LabInvestigationsScreenState
               filters,
               const SizedBox(height: 10),
               Expanded(
-                child: LayoutBuilder(
-                  builder: (context, tableConstraints) {
-                    final listHeight = (tableConstraints.maxHeight * 0.72)
-                        .clamp(420.0, 720.0)
-                        .toDouble();
-                    return SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _breakdownPanel(
-                            summary: summary,
-                            loading: summaryAsync.isLoading && summary == null,
-                          ),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            height: listHeight,
-                            child: _listPanel(
-                              list: list,
-                              loading: loadingList,
-                              error: listError,
-                              useCards: useCards,
-                              exportEnabled: (summary?.totalCount ?? 0) > 0,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                child: _pageBody(
+                  summary: summary,
+                  summaryLoading: summaryAsync.isLoading && summary == null,
+                  patientList: patientList,
+                  loadingPatients: loadingPatients,
+                  patientListError: patientListError,
                 ),
               ),
             ],
@@ -652,6 +740,87 @@ class _LabInvestigationsScreenState
         },
       ),
     );
+  }
+
+  String get _pageSubtitle => switch (_page) {
+    _InvestigationPage.summary =>
+      'KPIs and breakdowns by test and ward for the selected range.',
+    _InvestigationPage.patients =>
+      'One row per patient — expand to see their tests.',
+    _InvestigationPage.charts =>
+      'Patients over time and comparisons by test and ward.',
+  };
+
+  Widget _pageDropdown(BuildContext context) {
+    return DropdownButtonFormField<_InvestigationPage>(
+      key: ValueKey(_page),
+      initialValue: _page,
+      isExpanded: true,
+      style: TextStyle(
+        fontSize: 12,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
+      decoration: _filterDecoration(
+        context,
+        label: 'Page',
+        iconColor: LabClinicalUi.iconIndigo,
+        icon: Icons.view_agenda_outlined,
+      ),
+      items: const [
+        DropdownMenuItem(
+          value: _InvestigationPage.summary,
+          child: Text('Summary', overflow: TextOverflow.ellipsis),
+        ),
+        DropdownMenuItem(
+          value: _InvestigationPage.patients,
+          child: Text('Patients', overflow: TextOverflow.ellipsis),
+        ),
+        DropdownMenuItem(
+          value: _InvestigationPage.charts,
+          child: Text('Charts', overflow: TextOverflow.ellipsis),
+        ),
+      ],
+      onChanged: (v) {
+        if (v == null) return;
+        setState(() {
+          _page = v;
+          _skip = 0;
+        });
+        if (v == _InvestigationPage.patients) _refresh();
+      },
+    );
+  }
+
+  Widget _pageBody({
+    required InvestigationSummary? summary,
+    required bool summaryLoading,
+    required InvestigationListResponse? patientList,
+    required bool loadingPatients,
+    required Object? patientListError,
+  }) {
+    switch (_page) {
+      case _InvestigationPage.summary:
+        return SingleChildScrollView(
+          child: _breakdownPanel(
+            summary: summary,
+            loading: summaryLoading,
+          ),
+        );
+      case _InvestigationPage.patients:
+        return _patientListPanel(
+          list: patientList,
+          loading: loadingPatients,
+          error: patientListError,
+          exportEnabled: (summary?.totalCount ?? 0) > 0,
+        );
+      case _InvestigationPage.charts:
+        return SingleChildScrollView(
+          child: InvestigationChartsPanel(
+            summary: summary,
+            loading: summaryLoading,
+          ),
+        );
+    }
   }
 
   InputDecoration _filterDecoration(
@@ -994,8 +1163,8 @@ class _LabInvestigationsScreenState
         onPressed: () => _exportSummaryByTest(share: false),
       ),
       LabQuickAction(
-        label: 'Print by department',
-        icon: Icons.apartment_outlined,
+        label: 'Print by ward',
+        icon: Icons.local_hospital_outlined,
         colors: [LabClinicalUi.iconAmber, LabClinicalUi.iconIndigo],
         onPressed: () => _exportSummaryByDepartment(share: false),
       ),
@@ -1033,22 +1202,18 @@ class _LabInvestigationsScreenState
     );
   }
 
-  Widget _listPanel({
+  Widget _patientListPanel({
     required InvestigationListResponse? list,
     required bool loading,
     required Object? error,
-    required bool useCards,
     required bool exportEnabled,
   }) {
     if (error != null && list == null) {
       return InvestigationErrorBanner(message: '$error', onRetry: _refresh);
     }
-    final rows = list?.data ?? const <InvestigationListRow>[];
-    return InvestigationListTable(
-      rows: rows,
-      showSampleColumn: true,
-      fillHeight: true,
-      useCards: useCards,
+    final groups = list?.patientGroups ?? const <InvestigationPatientGroup>[];
+    return InvestigationPatientList(
+      groups: groups,
       loading: loading,
       skip: list?.skip ?? _skip,
       pageSize: list?.take ?? _take,

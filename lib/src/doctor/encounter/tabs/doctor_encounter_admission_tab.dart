@@ -11,6 +11,7 @@ import 'package:helty/src/emergency/models/emergency_visit_model.dart';
 import 'package:helty/src/emergency/services/emergency_service.dart';
 import 'package:helty/src/admissions/admission_discharge_helpers.dart';
 import 'package:helty/src/admissions/discharge_admission_dialog.dart';
+import 'package:helty/src/admissions/widgets/ward_stay_timeline.dart';
 import 'package:helty/src/models/admission_model.dart';
 import 'package:helty/src/models/ward_models.dart';
 import 'package:helty/src/paitients/patient_model.dart';
@@ -192,8 +193,15 @@ class _DoctorEncounterAdmissionTabState
     try {
       final admissions = await _admissionService.getByPatientId(patientId);
       if (!mounted) return;
+      var active = _pickActiveAdmission(admissions);
+      if (active != null && active.wardStaySegments.isEmpty) {
+        try {
+          active = await _admissionService.getOneById(active.id);
+        } catch (_) {}
+      }
+      if (!mounted) return;
       setState(() {
-        _activeAdmission = _pickActiveAdmission(admissions);
+        _activeAdmission = active;
         _loadingAdmission = false;
       });
       if (_activeAdmission != null) {
@@ -409,12 +417,13 @@ class _DoctorEncounterAdmissionTabState
     }
     setState(() => _submitting = true);
     try {
-      await _admissionService.patch(admission.id, {
+      final updated = await _admissionService.patch(admission.id, {
         'wardId': _selectedWard!.id,
         'ward': _selectedWard!.name,
         'bedId': _selectedBed!.id,
       });
       if (!mounted) return;
+      setState(() => _activeAdmission = updated);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Patient location updated.')),
       );
@@ -659,6 +668,13 @@ class _DoctorEncounterAdmissionTabState
                     ),
                   ],
                 ),
+              if (_activeAdmission != null &&
+                  _activeAdmission!.wardStaySegments.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                WardStayTimeline(
+                  segments: _activeAdmission!.wardStaySegments,
+                ),
+              ],
             ],
           ),
         ),

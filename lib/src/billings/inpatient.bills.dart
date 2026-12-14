@@ -25,6 +25,7 @@ import 'package:helty/src/providers/service_providers.dart';
 import 'package:helty/src/paitients/patient_providers.dart';
 import 'package:helty/src/admissions/admission_discharge_helpers.dart';
 import 'package:helty/src/admissions/discharge_admission_dialog.dart';
+import 'package:helty/src/admissions/widgets/ward_stay_timeline.dart';
 import 'package:helty/src/purchases/models/purchases_model.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/models/admission_model.dart';
@@ -154,6 +155,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   BillingInvoiceDetail? _billingDetail;
   DateTime? _admissionDate;
   DateTime? _dischargeDate;
+  List<WardStaySegment> _wardStaySegments = const [];
   BillingWallet? _wallet;
   bool _loading = true;
   String? _loadError;
@@ -458,6 +460,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
         _billingDetail = null;
         _admissionDate = null;
         _dischargeDate = null;
+        _wardStaySegments = const [];
         _wallet = null;
         _mergedInvoicePayments = [];
       });
@@ -496,6 +499,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
         _billingDetail = detail;
         _admissionDate = stay.admissionDate;
         _dischargeDate = stay.dischargeDate;
+        _wardStaySegments = stay.wardStaySegments;
         _discountPolicies = policies;
         _mergedInvoicePayments = merged;
         _wallet = wallet;
@@ -509,6 +513,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
         _billingDetail = null;
         _admissionDate = null;
         _dischargeDate = null;
+        _wardStaySegments = const [];
         _wallet = null;
         _mergedInvoicePayments = [];
         _loading = false;
@@ -517,14 +522,41 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
     }
   }
 
-  Future<({DateTime? admissionDate, DateTime? dischargeDate})> _stayForInvoice(
+  Future<
+      ({
+        DateTime? admissionDate,
+        DateTime? dischargeDate,
+        List<WardStaySegment> wardStaySegments,
+      })> _stayForInvoice(
     BillingInvoiceDetail detail,
   ) async {
     var admissionDate = detail.admissionDate;
     var dischargeDate = detail.dischargeDate;
+    var segments = const <WardStaySegment>[];
+    final linkedAdmissionId = detail.admissionId?.trim() ?? '';
+
+    if (linkedAdmissionId.isNotEmpty) {
+      try {
+        final admission = await _admissionService.getOneById(linkedAdmissionId);
+        admissionDate = admission.displayAdmissionInstant ?? admissionDate;
+        dischargeDate =
+            admission.dischargeDateTime ?? admission.dischargeDate;
+        segments = admission.wardStaySegments;
+        return (
+          admissionDate: admissionDate,
+          dischargeDate: dischargeDate,
+          wardStaySegments: segments,
+        );
+      } catch (_) {}
+    }
+
     final patientId = detail.patientId.trim();
     if (patientId.isEmpty) {
-      return (admissionDate: admissionDate, dischargeDate: dischargeDate);
+      return (
+        admissionDate: admissionDate,
+        dischargeDate: dischargeDate,
+        wardStaySegments: segments,
+      );
     }
     try {
       final admissions = await _admissionService.getByPatientId(patientId);
@@ -535,9 +567,20 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
       if (picked != null) {
         admissionDate = picked.displayAdmissionInstant ?? admissionDate;
         dischargeDate = picked.dischargeDateTime ?? picked.dischargeDate;
+        segments = picked.wardStaySegments;
+        if (segments.isEmpty && picked.id.isNotEmpty) {
+          try {
+            final full = await _admissionService.getOneById(picked.id);
+            segments = full.wardStaySegments;
+          } catch (_) {}
+        }
       }
     } catch (_) {}
-    return (admissionDate: admissionDate, dischargeDate: dischargeDate);
+    return (
+      admissionDate: admissionDate,
+      dischargeDate: dischargeDate,
+      wardStaySegments: segments,
+    );
   }
 
   String _formatDate(DateTime date) {
@@ -629,6 +672,20 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
     );
   }
 
+  List<String> _wardStayPdfLines(List<WardStaySegment> segments) {
+    return segments.map((s) {
+      final from = s.fromAt != null ? DateFormatter.dateTime(s.fromAt!) : '—';
+      final to = s.ongoing
+          ? 'Ongoing'
+          : (s.toAt != null ? DateFormatter.dateTime(s.toAt!) : '—');
+      final bed = s.bedDisplay == '—' ? '' : ' · Bed ${s.bedDisplay}';
+      final duration = (s.durationLabel?.trim().isNotEmpty == true)
+          ? ' · ${s.durationLabel!.trim()}'
+          : '';
+      return '${s.wardDisplay}$bed: $from → $to$duration';
+    }).toList(growable: false);
+  }
+
   Future<void> _printInvoice({
     required String patientDisplayId,
     required String invoiceDisplayId,
@@ -641,6 +698,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
     required bool itemized,
     DateTime? admissionDate,
     DateTime? dischargeDate,
+    List<WardStaySegment> wardStaySegments = const [],
   }) async {
     await Printing.layoutPdf(
       onLayout: (format) async {
@@ -661,6 +719,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
           dischargeDateLabel: dischargeDate == null
               ? null
               : DateFormatter.dateTime(dischargeDate),
+          wardStayLines: _wardStayPdfLines(wardStaySegments),
         );
         return Uint8List.fromList(bytes);
       },
@@ -679,6 +738,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
     required bool itemized,
     DateTime? admissionDate,
     DateTime? dischargeDate,
+    List<WardStaySegment> wardStaySegments = const [],
   }) async {
     final bytes = await buildInpatientInvoicePdf(
       format: PdfPageFormat.a4,
@@ -696,6 +756,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
       dischargeDateLabel: dischargeDate == null
           ? null
           : DateFormatter.dateTime(dischargeDate),
+      wardStayLines: _wardStayPdfLines(wardStaySegments),
       itemized: itemized,
     );
     final kind = itemized ? 'itemized' : 'summary';
@@ -2026,6 +2087,16 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
                       status: _balanceChip(snap),
                       trailing: _headerActions(snap, compact: useCards),
                     ),
+                    if (_wardStaySegments.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      HeltySurfaceCard(
+                        padding: const EdgeInsets.all(12),
+                        child: WardStayTimeline(
+                          segments: _wardStaySegments,
+                          compact: true,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     _categoryStrip(snap),
                     const SizedBox(height: 10),
@@ -2257,6 +2328,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
           itemized: itemized,
           admissionDate: _admissionDate,
           dischargeDate: _dischargeDate,
+          wardStaySegments: _wardStaySegments,
         );
       } else {
         await _printInvoice(
@@ -2271,6 +2343,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
           itemized: itemized,
           admissionDate: _admissionDate,
           dischargeDate: _dischargeDate,
+          wardStaySegments: _wardStaySegments,
         );
       }
     }

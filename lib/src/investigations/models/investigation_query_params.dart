@@ -57,6 +57,7 @@ class InvestigationsQueryParams {
     this.categoryId,
     this.sampleCollected,
     this.priority,
+    this.groupBy,
     this.sortBy = InvestigationSortBy.createdAt,
     this.sortOrder = InvestigationSortOrder.desc,
     this.skip = 0,
@@ -71,6 +72,8 @@ class InvestigationsQueryParams {
   final String? categoryId;
   final bool? sampleCollected;
   final RadiologyPriority? priority;
+  /// When `'patient'`, list endpoint returns patient groups.
+  final String? groupBy;
   final InvestigationSortBy sortBy;
   final InvestigationSortOrder sortOrder;
   final int skip;
@@ -87,6 +90,8 @@ class InvestigationsQueryParams {
     bool clearSampleCollected = false,
     RadiologyPriority? priority,
     bool clearPriority = false,
+    String? groupBy,
+    bool clearGroupBy = false,
     InvestigationSortBy? sortBy,
     InvestigationSortOrder? sortOrder,
     int? skip,
@@ -102,6 +107,7 @@ class InvestigationsQueryParams {
       sampleCollected:
           clearSampleCollected ? null : (sampleCollected ?? this.sampleCollected),
       priority: clearPriority ? null : (priority ?? this.priority),
+      groupBy: clearGroupBy ? null : (groupBy ?? this.groupBy),
       sortBy: sortBy ?? this.sortBy,
       sortOrder: sortOrder ?? this.sortOrder,
       skip: skip ?? this.skip,
@@ -121,6 +127,7 @@ class InvestigationsQueryParams {
       if (categoryId != null && categoryId!.isNotEmpty) 'categoryId': categoryId,
       if (sampleCollected != null) 'sampleCollected': sampleCollected,
       if (priority != null) 'priority': priority!.apiValue,
+      if (groupBy != null && groupBy!.isNotEmpty) 'groupBy': groupBy,
       if (includePagination) ...{
         'sortBy': sortBy.apiValue,
         'sortOrder': sortOrder.apiValue,
@@ -143,6 +150,7 @@ class InvestigationsQueryParams {
           categoryId == other.categoryId &&
           sampleCollected == other.sampleCollected &&
           priority == other.priority &&
+          groupBy == other.groupBy &&
           sortBy == other.sortBy &&
           sortOrder == other.sortOrder &&
           skip == other.skip &&
@@ -158,6 +166,7 @@ class InvestigationsQueryParams {
         categoryId,
         sampleCollected,
         priority,
+        groupBy,
         sortBy,
         sortOrder,
         skip,

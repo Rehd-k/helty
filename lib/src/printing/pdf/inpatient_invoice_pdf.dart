@@ -28,6 +28,7 @@ Future<List<int>> buildInpatientInvoicePdf({
   required bool itemized,
   String? admissionDateLabel,
   String? dischargeDateLabel,
+  List<String> wardStayLines = const [],
 }) async {
   final logo = await loadOrgPdfLogo();
 
@@ -469,6 +470,39 @@ Future<List<int>> buildInpatientInvoicePdf({
             ),
           ],
         ),
+        if (wardStayLines.isNotEmpty) ...[
+          pw.SizedBox(height: 10),
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.all(10),
+            decoration: pw.BoxDecoration(
+              color: PdfColor.fromHex('#F8FAFC'),
+              border: pw.Border.all(color: PdfColor.fromHex('#E2E8F0')),
+              borderRadius: pw.BorderRadius.circular(6),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  'Ward stays',
+                  style: pw.TextStyle(
+                    fontSize: 10,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.SizedBox(height: 6),
+                for (final line in wardStayLines)
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.only(bottom: 3),
+                    child: pw.Text(
+                      line,
+                      style: const pw.TextStyle(fontSize: 9),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
         pw.SizedBox(height: 14),
         if (itemized)
           for (final row in categorySections) ...section(row.$1, row.$2)

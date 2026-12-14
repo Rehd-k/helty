@@ -5,6 +5,142 @@ import 'medication_order_model.dart';
 import 'patient_vitals_model.dart';
 import 'staff_attribution.dart';
 
+/// One location-change event from `AdmissionWardHistory`.
+class AdmissionWardHistoryEntry {
+  const AdmissionWardHistoryEntry({
+    required this.id,
+    this.fromWardId,
+    this.fromWardName,
+    this.toWardId,
+    this.toWardName,
+    this.fromBedId,
+    this.fromBedNumber,
+    this.toBedId,
+    this.toBedNumber,
+    this.reason,
+    this.changedAt,
+    this.changedByName,
+  });
+
+  final String id;
+  final String? fromWardId;
+  final String? fromWardName;
+  final String? toWardId;
+  final String? toWardName;
+  final String? fromBedId;
+  final String? fromBedNumber;
+  final String? toBedId;
+  final String? toBedNumber;
+  final String? reason;
+  final DateTime? changedAt;
+  final String? changedByName;
+
+  factory AdmissionWardHistoryEntry.fromJson(Map<String, dynamic> json) {
+    DateTime? parseDt(dynamic v) {
+      if (v == null) return null;
+      return DateTime.tryParse(v.toString());
+    }
+
+    String? nestedName(dynamic raw, String key) {
+      if (raw is Map) {
+        final v = raw[key]?.toString().trim();
+        if (v != null && v.isNotEmpty) return v;
+      }
+      return null;
+    }
+
+    return AdmissionWardHistoryEntry(
+      id: json['id']?.toString() ?? '',
+      fromWardId: json['fromWardId']?.toString(),
+      fromWardName: nestedName(json['fromWard'], 'name'),
+      toWardId: json['toWardId']?.toString(),
+      toWardName: nestedName(json['toWard'], 'name'),
+      fromBedId: json['fromBedId']?.toString(),
+      fromBedNumber: nestedName(json['fromBed'], 'bedNumber'),
+      toBedId: json['toBedId']?.toString(),
+      toBedNumber: nestedName(json['toBed'], 'bedNumber'),
+      reason: json['reason']?.toString(),
+      changedAt: parseDt(json['changedAt']),
+      changedByName: formatStaffName(
+        json['changedBy'] is Map
+            ? Map<String, dynamic>.from(json['changedBy'] as Map)
+            : null,
+      ),
+    );
+  }
+}
+
+/// Computed stay segment from backend `wardStaySegments`.
+class WardStaySegment {
+  const WardStaySegment({
+    this.wardId,
+    this.wardName,
+    this.bedId,
+    this.bedNumber,
+    this.fromAt,
+    this.toAt,
+    this.ongoing = false,
+    this.durationMs = 0,
+    this.durationDays = 0,
+    this.durationHours = 0,
+    this.durationLabel,
+    this.reason,
+  });
+
+  final String? wardId;
+  final String? wardName;
+  final String? bedId;
+  final String? bedNumber;
+  final DateTime? fromAt;
+  final DateTime? toAt;
+  final bool ongoing;
+  final int durationMs;
+  final int durationDays;
+  final int durationHours;
+  final String? durationLabel;
+  final String? reason;
+
+  String get wardDisplay {
+    final w = wardName?.trim();
+    if (w != null && w.isNotEmpty) return w;
+    return '—';
+  }
+
+  String get bedDisplay {
+    final b = bedNumber?.trim();
+    if (b != null && b.isNotEmpty) return b;
+    return '—';
+  }
+
+  factory WardStaySegment.fromJson(Map<String, dynamic> json) {
+    DateTime? parseDt(dynamic v) {
+      if (v == null) return null;
+      return DateTime.tryParse(v.toString());
+    }
+
+    int asInt(dynamic v) {
+      if (v is int) return v;
+      if (v is num) return v.toInt();
+      return int.tryParse(v?.toString() ?? '') ?? 0;
+    }
+
+    return WardStaySegment(
+      wardId: json['wardId']?.toString(),
+      wardName: json['wardName']?.toString(),
+      bedId: json['bedId']?.toString(),
+      bedNumber: json['bedNumber']?.toString(),
+      fromAt: parseDt(json['fromAt']),
+      toAt: parseDt(json['toAt']),
+      ongoing: json['ongoing'] == true,
+      durationMs: asInt(json['durationMs']),
+      durationDays: asInt(json['durationDays']),
+      durationHours: asInt(json['durationHours']),
+      durationLabel: json['durationLabel']?.toString(),
+      reason: json['reason']?.toString(),
+    );
+  }
+}
+
 /// Nested `attendingDoctor` on GET `/admissions/:id`.
 class AttendingDoctorSummary {
   const AttendingDoctorSummary({
@@ -87,6 +223,8 @@ class AdmissionModel {
     this.nursesClearedBy,
     this.billing,
     this.encounterMedicationOrders = const [],
+    this.wardHistory = const [],
+    this.wardStaySegments = const [],
   });
 
   final String id;
@@ -170,6 +308,12 @@ class AdmissionModel {
 
   /// Orders nested under `encounter` when the admission payload includes them.
   final List<MedicationOrderModel> encounterMedicationOrders;
+
+  /// Raw location-change events when included on admission responses.
+  final List<AdmissionWardHistoryEntry> wardHistory;
+
+  /// Computed per-ward stay segments (from/to + duration) from the API.
+  final List<WardStaySegment> wardStaySegments;
 
   bool get isActiveAdmission => status.isActiveAdmission;
 
@@ -281,6 +425,30 @@ class AdmissionModel {
 
     final bedNumberFromNested = bedMap?['bedNumber']?.toString();
 
+    final historyRaw = json['wardHistory'];
+    final wardHistory = historyRaw is List
+        ? historyRaw
+              .whereType<Map>()
+              .map(
+                (e) => AdmissionWardHistoryEntry.fromJson(
+                  Map<String, dynamic>.from(e),
+                ),
+              )
+              .toList()
+        : <AdmissionWardHistoryEntry>[];
+
+    final segmentsRaw = json['wardStaySegments'];
+    final wardStaySegments = segmentsRaw is List
+        ? segmentsRaw
+              .whereType<Map>()
+              .map(
+                (e) => WardStaySegment.fromJson(
+                  Map<String, dynamic>.from(e),
+                ),
+              )
+              .toList()
+        : <WardStaySegment>[];
+
     return AdmissionModel(
       id: str(json['id']),
       patientId: str(json['patientId']),
@@ -336,6 +504,8 @@ class AdmissionModel {
       nursesClearedBy: nursesClearedBy,
       billing: billing,
       encounterMedicationOrders: encounterMedicationOrders,
+      wardHistory: wardHistory,
+      wardStaySegments: wardStaySegments,
     );
   }
 }
