@@ -17,12 +17,14 @@ class WalkInQueueActions extends StatelessWidget {
     required this.onStart,
     required this.onView,
     required this.onAssignRoom,
+    this.assigning = false,
   });
 
   final WaitingPatientModel waiting;
   final VoidCallback onStart;
   final VoidCallback onView;
   final VoidCallback onAssignRoom;
+  final bool assigning;
 
   bool get _canView =>
       waiting.seen &&
@@ -57,8 +59,15 @@ class WalkInQueueActions extends StatelessWidget {
       children: [
         primary,
         PopupMenuButton<String>(
-          tooltip: 'More actions',
-          icon: Icon(Icons.more_vert, color: cs.onSurfaceVariant),
+          enabled: !assigning,
+          tooltip: assigning ? 'Assigning…' : 'More actions',
+          icon: assigning
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(Icons.more_vert, color: cs.onSurfaceVariant),
           onSelected: (value) {
             switch (value) {
               case 'start':
@@ -376,6 +385,7 @@ class WalkInQueueTable extends StatelessWidget {
     required this.onView,
     required this.onAssignRoom,
     required this.onDoubleTap,
+    this.assigning = false,
   });
 
   final List<WaitingPatientModel> patients;
@@ -391,6 +401,7 @@ class WalkInQueueTable extends StatelessWidget {
   final ValueChanged<WaitingPatientModel> onView;
   final ValueChanged<WaitingPatientModel> onAssignRoom;
   final ValueChanged<WaitingPatientModel> onDoubleTap;
+  final bool assigning;
 
   static const _colGap = 20.0;
 
@@ -535,6 +546,7 @@ class WalkInQueueTable extends StatelessWidget {
                                             onView: () => onView(waiting),
                                             onAssignRoom: () =>
                                                 onAssignRoom(waiting),
+                                            assigning: assigning,
                                           ),
                                         ),
                                       ),

@@ -33,6 +33,8 @@ class _NursingAssignmentsScreenState
 
   bool _loadingInpatient = true;
   bool _loadingOutpatient = true;
+  bool _savingAssignment = false;
+  bool _deletingAssignment = false;
   String? _errorInpatient;
   String? _errorOutpatient;
   List<InpatientNurseAssignment> _inpatient = [];
@@ -52,6 +54,7 @@ class _NursingAssignmentsScreenState
   }
 
   Future<void> _loadAll() async {
+    if (_loadingInpatient && _loadingOutpatient) return;
     await Future.wait([_loadInpatient(), _loadOutpatient()]);
   }
 
@@ -104,6 +107,7 @@ class _NursingAssignmentsScreenState
   }
 
   Future<void> _deleteInpatient(InpatientNurseAssignment a) async {
+    if (_deletingAssignment) return;
     final staff = ref.read(authProvider).staff;
     final bootstrap = ref.read(nursingBootstrapDataProvider);
     if (!canAssignInpatientPatients(staff, bootstrap)) return;
@@ -126,6 +130,7 @@ class _NursingAssignmentsScreenState
     );
     if (ok != true) return;
 
+    setState(() => _deletingAssignment = true);
     try {
       await ref
           .read(nursingApiServiceProvider)
@@ -139,10 +144,13 @@ class _NursingAssignmentsScreenState
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _deletingAssignment = false);
     }
   }
 
   Future<void> _deleteOutpatient(OutpatientNurseAssignment a) async {
+    if (_deletingAssignment) return;
     final staff = ref.read(authProvider).staff;
     final bootstrap = ref.read(nursingBootstrapDataProvider);
     if (!canAssignOutpatientPatients(staff, bootstrap)) return;
@@ -165,6 +173,7 @@ class _NursingAssignmentsScreenState
     );
     if (ok != true) return;
 
+    setState(() => _deletingAssignment = true);
     try {
       await ref
           .read(nursingApiServiceProvider)
@@ -175,10 +184,13 @@ class _NursingAssignmentsScreenState
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _deletingAssignment = false);
     }
   }
 
   Future<void> _createInpatientAssignment() async {
+    if (_savingAssignment) return;
     final staff = ref.read(authProvider).staff;
     final bootstrap = ref.read(nursingBootstrapDataProvider);
     if (!canAssignInpatientPatients(staff, bootstrap)) return;
@@ -383,6 +395,7 @@ class _NursingAssignmentsScreenState
 
     if (saved != true || admissionId.isEmpty) return;
 
+    setState(() => _savingAssignment = true);
     try {
       await ref
           .read(nursingApiServiceProvider)
@@ -398,6 +411,8 @@ class _NursingAssignmentsScreenState
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _savingAssignment = false);
     }
   }
 
@@ -419,12 +434,17 @@ class _NursingAssignmentsScreenState
           ],
         ),
         actions: [
-          IconButton(onPressed: _loadAll, icon: const Icon(Icons.refresh)),
+          IconButton(
+            onPressed: (_loadingInpatient || _loadingOutpatient)
+                ? null
+                : _loadAll,
+            icon: const Icon(Icons.refresh),
+          ),
         ],
       ),
       floatingActionButton: _tabs.index == 0 && canInpatient
           ? FloatingActionButton(
-              onPressed: _createInpatientAssignment,
+              onPressed: _savingAssignment ? null : _createInpatientAssignment,
               child: const Icon(Icons.add),
             )
           : null,
@@ -539,7 +559,7 @@ class _NursingAssignmentsScreenState
       trailing: canDelete
           ? IconButton(
               icon: const Icon(Icons.delete_outline),
-              onPressed: () => _deleteInpatient(a),
+              onPressed: _deletingAssignment ? null : () => _deleteInpatient(a),
             )
           : null,
       onTap: a.admissionId.isNotEmpty
@@ -597,7 +617,8 @@ class _NursingAssignmentsScreenState
             trailing: canDelete
                 ? IconButton(
                     icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _deleteOutpatient(a),
+                    onPressed:
+                        _deletingAssignment ? null : () => _deleteOutpatient(a),
                   )
                 : null,
           );

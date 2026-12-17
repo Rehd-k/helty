@@ -48,7 +48,9 @@ bool isNetworkRelatedError(Object error) {
 String userFacingErrorMessage(Object error, {String? fallback}) {
   final appEx = appExceptionFrom(error);
   if (appEx != null) {
-    if (appEx is NetworkException || appEx is TimeoutException) {
+    if (appEx is NetworkException ||
+        appEx is TimeoutException ||
+        appEx is RateLimitException) {
       return appEx.message;
     }
     return appEx.message;

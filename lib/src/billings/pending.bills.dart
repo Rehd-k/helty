@@ -9,7 +9,9 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
 import 'package:helty/src/core/utils/patient_display_name.dart';
 
+import 'package:helty/src/core/errors/user_facing_error.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/request_debouncer.dart';
 import 'package:helty/src/motion/motion.dart';
 import '../helper/date.formatter.dart';
 import '../models/invoice.dart';
@@ -24,6 +26,8 @@ import '../widgets/filter.patients.dart';
 import 'hmo_coverage_ui.dart';
 import 'pay.bill.dart';
 import 'summary.bills.dart';
+
+final Set<String> _pendingHmoBusyIds = <String>{};
 
 bool _staffIsBilling(Staff? staff) {
   if (staff == null) return false;
@@ -58,6 +62,7 @@ class PendingBillsState extends ConsumerState<PendingBillsScreen> {
   List<Invoice> _invoices = const [];
   final Set<String> _deletingInvoiceIds = <String>{};
   final Set<String> _splittingInvoiceIds = <String>{};
+  final SearchRequestGate _loadGate = SearchRequestGate();
 
   @override
   void initState() {
@@ -67,6 +72,7 @@ class PendingBillsState extends ConsumerState<PendingBillsScreen> {
   }
 
   Future<void> _loadInvoices() async {
+    final generation = _loadGate.next();
     setState(() {
       _isLoading = true;
       _error = null;
@@ -84,15 +90,17 @@ class PendingBillsState extends ConsumerState<PendingBillsScreen> {
         limit: _filter.limit,
         allowIP: _filter.allowIP,
       );
+      if (!mounted || !_loadGate.isCurrent(generation)) return;
       setState(() {
         _invoices = invoices;
       });
     } catch (e) {
+      if (!mounted || !_loadGate.isCurrent(generation)) return;
       setState(() {
-        _error = e.toString();
+        _error = userFacingErrorMessage(e);
       });
     } finally {
-      if (mounted) {
+      if (mounted && _loadGate.isCurrent(generation)) {
         setState(() {
           _isLoading = false;
         });
@@ -398,12 +406,12 @@ class PendingBillsState extends ConsumerState<PendingBillsScreen> {
     );
   }
 
-  void _onInvoiceFilterChanged(
+  Future<void> _onInvoiceFilterChanged(
     String query,
     String category,
     DateTime? from,
     DateTime? to,
-  ) {
+  ) async {
     setState(() {
       _filter = InvoiceFilter(
         status: 'PENDING',
@@ -415,7 +423,7 @@ class PendingBillsState extends ConsumerState<PendingBillsScreen> {
         allowIP: false,
       );
     });
-    _loadInvoices();
+    await _loadInvoices();
   }
 
   @override
@@ -439,7 +447,10 @@ class PendingBillsState extends ConsumerState<PendingBillsScreen> {
                     {'name': 'fullName', 'value': 'Patient Name'},
                   ],
                   onFilterChanged: _onInvoiceFilterChanged,
-                  doRefresh: _loadInvoices,
+                  doRefresh: () {
+                    if (_isLoading) return;
+                    _loadInvoices();
+                  },
                   dateFilter: true,
                 ),
                 ),
@@ -851,6 +862,19 @@ void _showContextMenu(
 }
 
 Future<void> _handlePendingHmoAction(
+  BuildContext context,
+  Invoice invoice,
+  Future<void> Function()? onHmoChanged,
+) async {
+  if (!_pendingHmoBusyIds.add(invoice.id)) return;
+  try {
+    await _handlePendingHmoActionLocked(context, invoice, onHmoChanged);
+  } finally {
+    _pendingHmoBusyIds.remove(invoice.id);
+  }
+}
+
+Future<void> _handlePendingHmoActionLocked(
   BuildContext context,
   Invoice invoice,
   Future<void> Function()? onHmoChanged,

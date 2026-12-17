@@ -30,6 +30,8 @@ class _NursingRosterScreenState extends ConsumerState<NursingRosterScreen> {
   String? _shiftType;
   String? _nursingUnit;
   bool _loading = true;
+  bool _savingRoster = false;
+  bool _deletingRoster = false;
   String? _error;
   List<NursingRosterEntry> _entries = [];
   NursingRosterSummary? _summary;
@@ -104,6 +106,7 @@ class _NursingRosterScreenState extends ConsumerState<NursingRosterScreen> {
   }
 
   Future<void> _showEntryDialog({NursingRosterEntry? existing}) async {
+    if (_savingRoster) return;
     final staff = ref.read(authProvider).staff;
     final matron = isMatron(staff);
 
@@ -274,6 +277,7 @@ class _NursingRosterScreenState extends ConsumerState<NursingRosterScreen> {
 
     if (saved != true || !mounted) return;
 
+    setState(() => _savingRoster = true);
     final service = ref.read(nursingApiServiceProvider);
     final entry = NursingRosterEntry(
       id: existing?.id ?? '',
@@ -301,10 +305,13 @@ class _NursingRosterScreenState extends ConsumerState<NursingRosterScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _savingRoster = false);
     }
   }
 
   Future<void> _deleteEntry(NursingRosterEntry entry) async {
+    if (_deletingRoster) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -325,6 +332,7 @@ class _NursingRosterScreenState extends ConsumerState<NursingRosterScreen> {
       ),
     );
     if (ok != true) return;
+    setState(() => _deletingRoster = true);
     try {
       await ref.read(nursingApiServiceProvider).deleteRoster(entry.id);
       if (!mounted) return;
@@ -334,6 +342,8 @@ class _NursingRosterScreenState extends ConsumerState<NursingRosterScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _deletingRoster = false);
     }
   }
 
@@ -442,11 +452,13 @@ class _NursingRosterScreenState extends ConsumerState<NursingRosterScreen> {
               children: [
                 IconButton(
                   icon: const Icon(Icons.edit_outlined),
-                  onPressed: () => _showEntryDialog(existing: e),
+                  onPressed: _savingRoster
+                      ? null
+                      : () => _showEntryDialog(existing: e),
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _deleteEntry(e),
+                  onPressed: _deletingRoster ? null : () => _deleteEntry(e),
                 ),
               ],
             )
@@ -467,7 +479,7 @@ class _NursingRosterScreenState extends ConsumerState<NursingRosterScreen> {
         actions: [
           if (canManage)
             IconButton(
-              onPressed: () => _showEntryDialog(),
+              onPressed: _savingRoster ? null : () => _showEntryDialog(),
               icon: const Icon(Icons.add),
               tooltip: 'Add entry',
             ),
@@ -540,7 +552,7 @@ class _NursingRosterScreenState extends ConsumerState<NursingRosterScreen> {
                             ),
                           ),
                         IconButton(
-                          onPressed: _load,
+                          onPressed: _loading ? null : _load,
                           icon: const Icon(Icons.refresh),
                         ),
                       ],

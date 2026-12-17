@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/pharmacy/widgets/pharmacy_page_chrome.dart';
 import 'package:intl/intl.dart';
 import 'package:helty/src/shared/department_colors.dart';
@@ -510,6 +511,11 @@ class _ValuationBatchesPanelState extends State<_ValuationBatchesPanel> {
               hint: 'Drug name',
               icon: Icons.search,
               iconColor: PharmacyAccent.indigo,
+            ).copyWith(
+              suffixIcon: SearchFieldBusySuffix(
+                busy: (_debounce?.isActive ?? false) || _loading,
+                hasText: _searchCtrl.text.isNotEmpty,
+              ),
             ),
           ),
         ),

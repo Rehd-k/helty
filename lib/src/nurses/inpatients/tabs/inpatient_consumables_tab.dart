@@ -174,7 +174,20 @@ class _InpatientConsumablesScreenState
     int qty,
     double unitPrice,
   ) async {
+    if (_billing) return;
     final scope = InpatientViewScope.of(context);
+    final canBill = scope?.isAdmissionActive == true &&
+        (scope?.isNurse == true || scope?.isDoctor == true);
+    if (!canBill) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Only nurses and doctors can bill consumables on an active admission.',
+          ),
+        ),
+      );
+      return;
+    }
     final patientId = scope?.patientId ?? '';
     if (patientId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -221,6 +234,8 @@ class _InpatientConsumablesScreenState
     final scope = InpatientViewScope.of(context);
     final admissionId = scope?.admissionId;
     final patientId = scope?.patientId ?? '';
+    final canBill = scope?.isAdmissionActive == true &&
+        (scope?.isNurse == true || scope?.isDoctor == true);
 
     if (admissionId == null || admissionId.isEmpty) {
       return const Padding(
@@ -250,15 +265,28 @@ class _InpatientConsumablesScreenState
             if (patientId.isNotEmpty) const SizedBox(height: 10),
             SectionCard(
               title: 'Bill consumables',
-              subtitle:
-                  'Select a store, search items, then add to the patient invoice.',
+              subtitle: canBill
+                  ? 'Select a store, search items, then add to the patient invoice.'
+                  : 'Billing is available to nurses and doctors on an active admission.',
               icon: Icons.add_shopping_cart_outlined,
               iconColor: InpatientMetrics.iconBlue,
-              child: PurchasesConsumableBillingPanel(
-                confirmButtonLabel: 'Add to bill',
-                busy: _billing,
-                onConfirm: _billConsumable,
-              ),
+              child: canBill
+                  ? PurchasesConsumableBillingPanel(
+                      confirmButtonLabel: 'Add to bill',
+                      busy: _billing,
+                      onConfirm: _billConsumable,
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'You cannot bill consumables for this admission right now.',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                      ),
+                    ),
             ),
           ],
         ),

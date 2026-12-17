@@ -18,6 +18,7 @@ import '../models/waiting_patient_model.dart';
 import '../services/waiting_patient_service.dart';
 import '../widgets/consultation_credit_chip.dart';
 import '../core/widgets/patient_avatar.dart';
+import '../core/widgets/search_field_busy_suffix.dart';
 import '../widgets/patient_allergy_editor.dart';
 
 @RoutePage()
@@ -61,6 +62,7 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
   final int _rowsPerPage = 20;
   int _currentPage = 0;
   bool _sending = false;
+  bool _assigningNurse = false;
   bool _loading = true; // cleared when FromToDateFilter triggers first load
   bool _hasMore = false;
   int _loadSeq = 0;
@@ -433,26 +435,11 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
           size: 18,
           color: colorScheme.onSurfaceVariant,
         ),
-        suffixIcon: _searchCtrl.text.isNotEmpty
-            ? IconButton(
-                tooltip: 'Clear search',
-                icon: Icon(
-                  Icons.clear,
-                  size: 18,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                onPressed: _clearSearch,
-              )
-            : (_loading
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : null),
+        suffixIcon: SearchFieldBusySuffix(
+          busy: (_searchDebounce?.isActive ?? false) || _loading,
+          hasText: _searchCtrl.text.isNotEmpty,
+          onClear: _clearSearch,
+        ),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
@@ -508,6 +495,7 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
   }
 
   void _applyQueueFilters() {
+    if (_loading) return;
     setState(() {
       _statusFilter = _draftStatusFilter;
       _filterRoom = _draftFilterRoom;
@@ -544,6 +532,7 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
   }
 
   Future<void> _assignNurse(WaitingPatientModel waiting) async {
+    if (_assigningNurse) return;
     final staff = ref.read(authProvider).staff;
     final bootstrap = ref.read(nursingBootstrapDataProvider);
     if (!canAssignOutpatientPatients(staff, bootstrap)) return;
@@ -617,6 +606,7 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
 
     if (saved != true || nurseId.isEmpty) return;
 
+    setState(() => _assigningNurse = true);
     try {
       await ref
           .read(nursingApiServiceProvider)
@@ -636,6 +626,8 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _assigningNurse = false);
     }
   }
 
@@ -644,6 +636,7 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
     BuildContext? popAfterSuccessContext,
     StateSetter? refreshModal,
   }) async {
+    if (_sending) return;
     if (_selectedRoom == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select a consulting room.')),
@@ -880,8 +873,16 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: FilledButton.icon(
-                            onPressed: _applyQueueFilters,
-                            icon: const Icon(Icons.check, size: 18),
+                            onPressed: _loading ? null : _applyQueueFilters,
+                            icon: _loading
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.check, size: 18),
                             label: const Text('Apply filters'),
                           ),
                         ),
@@ -1832,8 +1833,16 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
                     ref.read(nursingBootstrapDataProvider),
                   )) ...[
                     OutlinedButton.icon(
-                      onPressed: () => _assignNurse(waiting),
-                      icon: const Icon(Icons.person_add_alt_1, size: 18),
+                      onPressed: _assigningNurse
+                          ? null
+                          : () => _assignNurse(waiting),
+                      icon: _assigningNurse
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.person_add_alt_1, size: 18),
                       label: const Text('Assign nurse'),
                     ),
                     const SizedBox(height: 12),

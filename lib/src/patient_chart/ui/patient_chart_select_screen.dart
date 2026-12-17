@@ -5,7 +5,9 @@ import '../../../app_router.gr.dart';
 import '../../helper/date.formatter.dart';
 import '../../paitients/patient_model.dart';
 import '../../paitients/patient_service.dart';
+import '../../core/errors/user_facing_error.dart';
 import '../../core/utils/patient_display_name.dart';
+import '../../core/utils/request_debouncer.dart';
 import '../../core/widgets/patient_avatar.dart';
 import '../../widgets/filter.patients.dart';
 import '../../widgets/empty.widget.dart';
@@ -36,26 +38,29 @@ class _PatientChartSelectScreenState extends State<PatientChartSelectScreen> {
   bool _isLoadingMore = false;
   bool _hasMore = true;
   int _skip = 0;
+  final SearchRequestGate _loadGate = SearchRequestGate();
 
   @override
   void initState() {
     super.initState();
-    _refreshPatients();
+    // First load comes from [PatientsFilterWidget] post-frame notify.
   }
 
   Future<void> _refreshPatients() async {
+    final generation = _loadGate.next();
     setState(() {
       _skip = 0;
       _patients.clear();
       _hasMore = true;
       _initialLoading = true;
     });
-    await _loadPatientsPage(reset: true);
+    await _loadPatientsPage(reset: true, generation: generation);
   }
 
-  Future<void> _loadPatientsPage({bool reset = false}) async {
+  Future<void> _loadPatientsPage({bool reset = false, int? generation}) async {
     if (!reset && (_isLoadingMore || !_hasMore)) return;
     if (!mounted) return;
+    final gen = generation ?? _loadGate.generation;
     setState(() {
       if (!reset) _isLoadingMore = true;
     });
@@ -71,7 +76,7 @@ class _PatientChartSelectScreenState extends State<PatientChartSelectScreen> {
         isAscending: _isAscending,
         listStatusFilter: PatientListStatusFilter.none,
       );
-      if (!mounted) return;
+      if (!mounted || !_loadGate.isCurrent(gen)) return;
       setState(() {
         _patients.addAll(items);
         _skip += items.length;
@@ -79,9 +84,11 @@ class _PatientChartSelectScreenState extends State<PatientChartSelectScreen> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted && _loadGate.isCurrent(gen)) {
+        setState(() => _error = userFacingErrorMessage(e));
+      }
     } finally {
-      if (mounted) {
+      if (mounted && _loadGate.isCurrent(gen)) {
         setState(() {
           _initialLoading = false;
           _isLoadingMore = false;
@@ -120,15 +127,18 @@ class _PatientChartSelectScreenState extends State<PatientChartSelectScreen> {
                 {'name': 'fullName', 'value': 'Patient Name'},
               ],
               dateFilter: false,
-              doRefresh: _refreshPatients,
-              onFilterChanged: (query, category, from, to) {
+              doRefresh: () {
+                if (_initialLoading) return;
+                _refreshPatients();
+              },
+              onFilterChanged: (query, category, from, to) async {
                 setState(() {
                   _query = query;
                   _filterCategory = category;
                   _fromDate = from;
                   _toDate = to;
                 });
-                _refreshPatients();
+                await _refreshPatients();
               },
             ),
           ),
@@ -147,7 +157,10 @@ class _PatientChartSelectScreenState extends State<PatientChartSelectScreen> {
                         message: 'Adjust your search to locate a patient chart.',
                       )
                     : RefreshIndicator(
-                        onRefresh: _refreshPatients,
+                        onRefresh: () async {
+                          if (_initialLoading) return;
+                          await _refreshPatients();
+                        },
                         child: ListView.builder(
                           itemCount: _patients.length + (_hasMore ? 1 : 0),
                           itemBuilder: (context, index) {

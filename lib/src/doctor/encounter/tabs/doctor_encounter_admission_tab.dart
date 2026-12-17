@@ -114,6 +114,7 @@ class _DoctorEncounterAdmissionTabState
       _activeAdmission!.isActiveAdmission;
 
   Future<void> _attemptDischarge() async {
+    if (_submitting) return;
     final admission = _activeAdmission;
     if (admission == null) return;
     final payload = await showDischargeAdmissionDialog(context);
@@ -313,6 +314,7 @@ class _DoctorEncounterAdmissionTabState
   }
 
   Future<void> _admitPatient() async {
+    if (_submitting) return;
     final scope = EncounterScope.of(context);
     if (scope == null) return;
     if (!_canSubmit) {
@@ -396,6 +398,7 @@ class _DoctorEncounterAdmissionTabState
   }
 
   Future<void> _updateAdmissionLocation() async {
+    if (_submitting) return;
     final admission = _activeAdmission;
     if (admission == null) {
       ScaffoldMessenger.of(context).showSnackBar(

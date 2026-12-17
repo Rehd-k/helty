@@ -38,6 +38,7 @@ class _DoctorEncounterPrescriptionTabState
   bool _loading = true;
   bool _loadScheduled = false;
   bool _sidePanelExpanded = true;
+  bool _addingPrescription = false;
   final Set<String> _updatingOrderIds = {};
   final Set<String> _expandedRequestHistoryOrderIds = {};
 
@@ -213,6 +214,7 @@ class _DoctorEncounterPrescriptionTabState
   }
 
   Future<void> _openAddModal() async {
+    if (_addingPrescription) return;
     final scope = EncounterScope.of(context);
     if (scope == null) return;
 
@@ -226,6 +228,7 @@ class _DoctorEncounterPrescriptionTabState
     final drugId = form.drug.id;
     if (drugId == null || drugId.isEmpty) return;
 
+    setState(() => _addingPrescription = true);
     try {
       await _medicationOrderService.create(
         staffId: scope.doctorId!,
@@ -263,6 +266,8 @@ class _DoctorEncounterPrescriptionTabState
           SnackBar(content: Text('Could not add prescription: $e')),
         );
       }
+    } finally {
+      if (mounted) setState(() => _addingPrescription = false);
     }
   }
 
@@ -287,6 +292,7 @@ class _DoctorEncounterPrescriptionTabState
     MedicationRequestModel request,
     String doctorId,
   ) async {
+    if (_updatingOrderIds.isNotEmpty) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -313,6 +319,7 @@ class _DoctorEncounterPrescriptionTabState
     );
     if (confirmed != true || !mounted) return;
 
+    setState(() => _updatingOrderIds.add(request.id));
     try {
       await _medicationRequestService.cancel(
         id: request.id,
@@ -328,6 +335,8 @@ class _DoctorEncounterPrescriptionTabState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
+    } finally {
+      if (mounted) setState(() => _updatingOrderIds.remove(request.id));
     }
   }
 
@@ -382,7 +391,7 @@ class _DoctorEncounterPrescriptionTabState
         .length;
 
     final canEdit = scope.canEdit;
-    final onAdd = canEdit ? _openAddModal : null;
+    final onAdd = canEdit && !_addingPrescription ? _openAddModal : null;
 
     Widget buildBody(AppBreakpoints bp) {
       final sidePanel = _PrescriptionSidePanel(

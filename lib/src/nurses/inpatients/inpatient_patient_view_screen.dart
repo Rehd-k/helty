@@ -75,6 +75,7 @@ class _InpatientPatientViewScreenState
   String? _patientError;
   int _uiTabIndex = 0;
   bool _clearingNurses = false;
+  bool _discharging = false;
   TabsRouter? _tabsRouter;
 
   void _selectUiTab(int index) {
@@ -605,7 +606,7 @@ class _InpatientPatientViewScreenState
           label: 'Discharge',
           icon: Icons.logout,
           color: InpatientMetrics.waitGreen,
-          onPressed: _attemptDischarge,
+          onPressed: _discharging ? null : _attemptDischarge,
         ),
     ];
 
@@ -802,10 +803,12 @@ class _InpatientPatientViewScreenState
   }
 
   Future<void> _attemptDischarge() async {
+    if (_discharging) return;
     final admission = _admission;
     if (admission == null) return;
     final payload = await showDischargeAdmissionDialog(context);
     if (payload == null || !mounted) return;
+    setState(() => _discharging = true);
     try {
       final updated = await performClinicalDischarge(
         service: _admissionService,
@@ -822,6 +825,8 @@ class _InpatientPatientViewScreenState
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Discharge failed: $e')));
+    } finally {
+      if (mounted) setState(() => _discharging = false);
     }
   }
 
@@ -993,7 +998,7 @@ class _InpatientPatientViewScreenState
         subtitle: 'Unable to load patient details',
         actions: [
           TextButton.icon(
-            onPressed: _loadPatient,
+            onPressed: _loadingPatient ? null : _loadPatient,
             icon: const Icon(Icons.refresh, size: 18),
             label: const Text('Retry'),
           ),
@@ -1024,7 +1029,7 @@ class _InpatientPatientViewScreenState
         subtitle: 'No patient data available',
         actions: [
           TextButton.icon(
-            onPressed: _loadPatient,
+            onPressed: _loadingPatient ? null : _loadPatient,
             icon: const Icon(Icons.refresh, size: 18),
             label: const Text('Retry'),
           ),

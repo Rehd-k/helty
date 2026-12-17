@@ -37,6 +37,16 @@ final class ConflictException extends AppException {
   ]) : super(statusCode: 409);
 }
 
+/// 429 – too many requests. Staff should wait, then retry.
+final class RateLimitException extends AppException {
+  const RateLimitException({
+    String message = 'Please wait a few seconds, then try again.',
+    this.retryAfterSeconds,
+  }) : super(message, statusCode: 429);
+
+  final int? retryAfterSeconds;
+}
+
 /// 401 – token missing or expired.
 final class UnauthorizedException extends AppException {
   const UnauthorizedException([

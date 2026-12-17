@@ -37,14 +37,23 @@ class _LabOrderDetailScreenState extends ConsumerState<LabOrderDetailScreen> {
 
   /// Latest typed doctor name, so print uses it before the save returns.
   String? _doctorDraft;
+  bool _verifying = false;
+  bool _statusUpdating = false;
+  bool _refreshing = false;
 
   Future<void> _refreshOrder() async {
+    if (_refreshing) return;
     setState(() {
+      _refreshing = true;
       _optimisticOrder = null;
       _doctorDraft = null;
     });
-    invalidateLabOrderCaches(ref, orderId: widget.orderId);
-    await ref.read(labOrderByIdProvider(widget.orderId).future);
+    try {
+      invalidateLabOrderCaches(ref, orderId: widget.orderId);
+      await ref.read(labOrderByIdProvider(widget.orderId).future);
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
   }
 
   @override
@@ -89,8 +98,14 @@ class _LabOrderDetailScreenState extends ConsumerState<LabOrderDetailScreen> {
                 ),
                 const SizedBox(height: 24),
                 FilledButton(
-                  onPressed: _refreshOrder,
-                  child: const Text('Retry'),
+                  onPressed: _refreshing ? null : _refreshOrder,
+                  child: _refreshing
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Retry'),
                 ),
               ],
             ),
@@ -136,7 +151,9 @@ class _LabOrderDetailScreenState extends ConsumerState<LabOrderDetailScreen> {
             ),
           PopupMenuButton<LabOrderStatus>(
             icon: const Icon(Icons.more_vert_rounded),
-            onSelected: (status) => _updateOrderStatus(context, order, status),
+            onSelected: _statusUpdating
+                ? null
+                : (status) => _updateOrderStatus(context, order, status),
             itemBuilder: (context) => LabOrderStatus.values
                 .map(
                   (s) => PopupMenuItem(value: s, child: Text(_statusLabel(s))),
@@ -186,8 +203,14 @@ class _LabOrderDetailScreenState extends ConsumerState<LabOrderDetailScreen> {
                   order.status != LabOrderStatus.verified) ...[
                 const SizedBox(height: 24),
                 FilledButton.icon(
-                  onPressed: () => _verifyOrder(context, order),
-                  icon: const Icon(Icons.verified_rounded),
+                  onPressed: _verifying ? null : () => _verifyOrder(context, order),
+                  icon: _verifying
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.verified_rounded),
                   label: const Text('Mark results as verified'),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -231,6 +254,8 @@ class _LabOrderDetailScreenState extends ConsumerState<LabOrderDetailScreen> {
     LabOrder order,
     LabOrderStatus status,
   ) async {
+    if (_statusUpdating) return;
+    setState(() => _statusUpdating = true);
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       final updated = await ref
@@ -242,6 +267,8 @@ class _LabOrderDetailScreenState extends ConsumerState<LabOrderDetailScreen> {
       if (mounted && messenger != null) {
         messenger.showSnackBar(SnackBar(content: Text(e.toString())));
       }
+    } finally {
+      if (mounted) setState(() => _statusUpdating = false);
     }
   }
 
@@ -283,6 +310,8 @@ class _LabOrderDetailScreenState extends ConsumerState<LabOrderDetailScreen> {
   }
 
   Future<void> _verifyOrder(BuildContext context, LabOrder order) async {
+    if (_verifying) return;
+    setState(() => _verifying = true);
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       final updated = await ref
@@ -296,6 +325,8 @@ class _LabOrderDetailScreenState extends ConsumerState<LabOrderDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       messenger?.showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _verifying = false);
     }
   }
 

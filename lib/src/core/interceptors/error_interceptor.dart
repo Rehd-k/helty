@@ -71,6 +71,10 @@ class ErrorInterceptor extends Interceptor {
         return ConflictException(message);
       case 422:
         return ValidationException(message, statusCode: statusCode);
+      case 429:
+        return RateLimitException(
+          retryAfterSeconds: _retryAfterSeconds(response.headers),
+        );
       default:
         return ServerException(message, statusCode: statusCode);
     }
@@ -90,6 +94,18 @@ class ErrorInterceptor extends Interceptor {
     if (statusCode >= 500) return 'Server error. Please try again later.';
     if (statusCode >= 400) return 'Request failed ($statusCode).';
     return 'Unexpected response ($statusCode).';
+  }
+
+  int? _retryAfterSeconds(Headers headers) {
+    return _parseSeconds(headers.value('retry-after')) ??
+        _parseSeconds(headers.value('x-ratelimit-reset'));
+  }
+
+  int? _parseSeconds(String? raw) {
+    if (raw == null) return null;
+    final parsed = int.tryParse(raw.trim());
+    if (parsed == null || parsed < 0) return null;
+    return parsed;
   }
 
   Map<String, List<String>>? _extractValidationErrors(dynamic data) {

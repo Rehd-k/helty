@@ -4,6 +4,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 
 import '../../core/errors/app_exception.dart';
 import '../../core/extensions/number.extention.dart';
@@ -1210,14 +1211,14 @@ class _SupplyHistoryDrugSheetState extends State<_SupplyHistoryDrugSheet> {
                   hintText: 'Search generic or brand name…',
                   leading: const Icon(Icons.search),
                   trailing: [
-                    if (_searchCtrl.text.isNotEmpty)
-                      IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          _load();
-                        },
-                      ),
+                    SearchFieldBusySuffix(
+                      busy: (_debounce?.isActive ?? false) || _loading,
+                      hasText: _searchCtrl.text.isNotEmpty,
+                      onClear: () {
+                        _searchCtrl.clear();
+                        _load();
+                      },
+                    ),
                   ],
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _load(),

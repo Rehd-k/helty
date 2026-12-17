@@ -1,5 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:helty/src/core/errors/user_facing_error.dart';
+import 'package:helty/src/core/utils/request_debouncer.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 
 import 'patient_model.dart';
 import 'patient_service.dart';
@@ -311,42 +314,49 @@ class MergePatientSearchPicker extends StatefulWidget {
 
 class _MergePatientSearchPickerState extends State<MergePatientSearchPicker> {
   final _controller = TextEditingController();
+  final RequestDebouncer _debouncer = RequestDebouncer();
+  final SearchRequestGate _gate = SearchRequestGate();
   List<Patient> _results = const [];
   bool _loading = false;
+  bool _pending = false;
   String? _error;
 
   @override
   void dispose() {
+    _debouncer.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   Future<void> _runSearch(String value) async {
     final q = value.trim();
+    final generation = _gate.next();
     if (q.isEmpty) {
       setState(() {
         _results = const [];
         _error = null;
         _loading = false;
+        _pending = false;
       });
       return;
     }
     setState(() {
       _loading = true;
+      _pending = false;
       _error = null;
     });
     try {
       final rows = await widget.search(q, true);
-      if (!mounted) return;
+      if (!mounted || !_gate.isCurrent(generation)) return;
       setState(() {
         _results = rows;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_gate.isCurrent(generation)) return;
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = userFacingErrorMessage(e);
         _results = const [];
       });
     }
@@ -382,25 +392,36 @@ class _MergePatientSearchPickerState extends State<MergePatientSearchPicker> {
             labelText: widget.label,
             hintText: 'Search name or patient ID',
             border: const OutlineInputBorder(),
-            suffixIcon: _loading
-                ? const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                : IconButton(
-                    onPressed: () => _runSearch(_controller.text),
-                    icon: const Icon(Icons.search),
-                  ),
+            suffixIcon: SearchFieldBusySuffix(
+              busy: _pending || _loading,
+              hasText: _controller.text.isNotEmpty,
+              onClear: () {
+                _debouncer.cancel();
+                _controller.clear();
+                _runSearch('');
+              },
+              idle: IconButton(
+                onPressed: () => _debouncer.flush(
+                  () => _runSearch(_controller.text),
+                ),
+                icon: const Icon(Icons.search),
+              ),
+            ),
           ),
           textInputAction: TextInputAction.search,
           onChanged: (v) {
-            if (v.trim().length >= 2) _runSearch(v);
+            if (v.trim().length < 2) {
+              _debouncer.cancel();
+              setState(() => _pending = false);
+              return;
+            }
+            setState(() => _pending = true);
+            _debouncer.schedule(() {
+              if (!mounted) return;
+              _runSearch(v);
+            });
           },
-          onSubmitted: _runSearch,
+          onSubmitted: (v) => _debouncer.flush(() => _runSearch(v)),
         ),
         if (_error != null) ...[
           const SizedBox(height: 8),

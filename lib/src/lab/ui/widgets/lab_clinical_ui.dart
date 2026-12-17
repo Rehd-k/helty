@@ -384,6 +384,7 @@ class LabFilterBar extends StatelessWidget {
     this.primaryFilter,
     this.quickActions = const [],
     this.below,
+    this.allDatesControl,
   });
 
   final TextEditingController searchController;
@@ -394,6 +395,7 @@ class LabFilterBar extends StatelessWidget {
   final Widget? primaryFilter;
   final List<HeltySlideAction> quickActions;
   final Widget? below;
+  final Widget? allDatesControl;
 
   InputDecoration _decoration(
     BuildContext context, {
@@ -470,23 +472,34 @@ class LabFilterBar extends StatelessWidget {
       ),
     );
 
+    final Widget bar;
     if (compact || primaryFilter == null) {
-      return Row(
+      bar = Row(
         children: [
           Expanded(child: search),
           const SizedBox(width: 8),
           filterButton,
         ],
       );
+    } else {
+      bar = Row(
+        children: [
+          Expanded(flex: 3, child: search),
+          const SizedBox(width: 8),
+          Expanded(flex: 2, child: primaryFilter!),
+          const SizedBox(width: 8),
+          filterButton,
+        ],
+      );
     }
 
-    return Row(
+    if (allDatesControl == null) return bar;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(flex: 3, child: search),
-        const SizedBox(width: 8),
-        Expanded(flex: 2, child: primaryFilter!),
-        const SizedBox(width: 8),
-        filterButton,
+        bar,
+        const SizedBox(height: 6),
+        Align(alignment: Alignment.centerLeft, child: allDatesControl),
       ],
     );
   }
@@ -578,6 +591,7 @@ class LabDateFilterBody extends StatelessWidget {
     required this.onChanged,
     required this.onRefresh,
     this.leading,
+    this.enabled = true,
   });
 
   final DateTime from;
@@ -585,6 +599,7 @@ class LabDateFilterBody extends StatelessWidget {
   final void Function(DateTime from, DateTime to) onChanged;
   final VoidCallback onRefresh;
   final Widget? leading;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -600,18 +615,25 @@ class LabDateFilterBody extends StatelessWidget {
           ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        FromToDateFilter(
-          doRefresh: onRefresh,
-          dateFilter: true,
-          notifyOnInit: false,
-          initialFrom: from,
-          initialTo: to,
-          onFilterChanged: (_, _, nextFrom, nextTo) {
-            onChanged(
-              nextFrom ?? AppTimezone.startOfDay(),
-              nextTo ?? AppTimezone.endOfDay(),
-            );
-          },
+        IgnorePointer(
+          ignoring: !enabled,
+          child: Opacity(
+            opacity: enabled ? 1 : 0.45,
+            child: FromToDateFilter(
+              doRefresh: enabled ? onRefresh : () {},
+              dateFilter: true,
+              notifyOnInit: false,
+              initialFrom: from,
+              initialTo: to,
+              onFilterChanged: (_, _, nextFrom, nextTo) {
+                if (!enabled) return;
+                onChanged(
+                  nextFrom ?? AppTimezone.startOfDay(),
+                  nextTo ?? AppTimezone.endOfDay(),
+                );
+              },
+            ),
+          ),
         ),
       ],
     );
@@ -759,13 +781,13 @@ class LabQuickAction {
     required this.label,
     required this.icon,
     required this.colors,
-    required this.onPressed,
+    this.onPressed,
   });
 
   final String label;
   final IconData icon;
   final List<Color> colors;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 }
 
 class _LabQuickActionsCard extends StatelessWidget {
@@ -817,32 +839,35 @@ class _LabGradientActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: action.onPressed,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: action.colors),
-            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Icon(action.icon, color: Colors.white, size: 18),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    action.label,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+    return Opacity(
+      opacity: action.onPressed == null ? 0.55 : 1,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: action.onPressed,
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: action.colors),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(action.icon, color: Colors.white, size: 18),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      action.label,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

@@ -29,7 +29,7 @@ ARG ORG_PHONES=0802 181 4674
 ARG ORG_EMAILS=info@imsh.ng
 ARG ORG_WEBSITE=https://imsh.ng
 ARG ORG_LOGO=assets/imsh.png
-ARG API_BASE_URL=https://api.imsh.ng
+ARG API_BASE_URL=http://localhost:3000;http://192.168.2.121:3000;http://192.168.2.120:3000;https://api.imsh.ng
 
   # ARG ORG_NAME=Streamtrust Medical Diagnostic Center
   # ARG ORG_ADDRESSES=1 Udobio Street, Off Ikot Ekpene Road, Uyo, Akwa Ibom

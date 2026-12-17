@@ -175,6 +175,12 @@ List<HeltySlideAction> inpatientSlideActions(
       color: InpatientMetrics.iconPurple,
       tab: InpatientUiTabs.procedures,
     ),
+    (
+      label: 'Consumables',
+      icon: Icons.inventory_2_outlined,
+      color: InpatientMetrics.waitAmber,
+      tab: InpatientUiTabs.consumables,
+    ),
   ];
   return [
     for (final spec in specs)
@@ -231,6 +237,12 @@ class _QuickActionsCard extends StatelessWidget {
         icon: Icons.healing_outlined,
         color: InpatientMetrics.iconPurple,
         tab: InpatientUiTabs.procedures,
+      ),
+      (
+        label: 'Consumables',
+        icon: Icons.inventory_2_outlined,
+        color: InpatientMetrics.waitAmber,
+        tab: InpatientUiTabs.consumables,
       ),
     ];
 

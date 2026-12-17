@@ -47,6 +47,7 @@ class _MedicineInventoryScreenState extends State<MedicineInventoryScreen> {
 
   List<Drug> _drugs = [];
   bool _isLoading = true;
+  bool _hidingDrug = false;
   String _errorMessage = '';
 
   // Pagination & Sorting State
@@ -275,6 +276,7 @@ class _MedicineInventoryScreenState extends State<MedicineInventoryScreen> {
   }
 
   Future<void> _hideDrug(Drug drug) async {
+    if (_hidingDrug) return;
     final id = drug.id;
     if (id == null || id.isEmpty) return;
 
@@ -322,6 +324,7 @@ class _MedicineInventoryScreenState extends State<MedicineInventoryScreen> {
     );
     if (confirm != true || !mounted) return;
 
+    setState(() => _hidingDrug = true);
     try {
       await _drugService.deleteDrug(id);
       if (!mounted) return;
@@ -337,6 +340,8 @@ class _MedicineInventoryScreenState extends State<MedicineInventoryScreen> {
       if (mounted) _showSnack(e.message, isError: true);
     } catch (e) {
       if (mounted) _showSnack(e.toString(), isError: true);
+    } finally {
+      if (mounted) setState(() => _hidingDrug = false);
     }
   }
 

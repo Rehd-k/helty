@@ -194,24 +194,24 @@ class SearchDrugParams {
 
 class DispenseHistoryQuery {
   const DispenseHistoryQuery({
-    required this.fromDate,
-    required this.toDate,
+    this.fromDate,
+    this.toDate,
     this.drugId,
     this.patientQuery,
     this.skip = 0,
     this.take = 20,
   });
 
-  final DateTime fromDate;
-  final DateTime toDate;
+  final DateTime? fromDate;
+  final DateTime? toDate;
   final String? drugId;
   final String? patientQuery;
   final int skip;
   final int take;
 
   Map<String, dynamic> toQuery() => {
-    'fromDate': fromDate.toUtc().toIso8601String(),
-    'toDate': toDate.toUtc().toIso8601String(),
+    if (fromDate != null) 'fromDate': fromDate!.toUtc().toIso8601String(),
+    if (toDate != null) 'toDate': toDate!.toUtc().toIso8601String(),
     if (drugId != null && drugId!.trim().isNotEmpty) 'drugId': drugId!.trim(),
     if (patientQuery != null && patientQuery!.trim().isNotEmpty)
       'patientQuery': patientQuery!.trim(),

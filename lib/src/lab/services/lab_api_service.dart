@@ -283,6 +283,7 @@ class LabApiService {
   Future<LabOrdersResponse> getOrders({
     String? patientId,
     LabOrderStatus? status,
+    String? search,
     DateTime? fromDate,
     DateTime? toDate,
     int? skip,
@@ -293,6 +294,7 @@ class LabApiService {
       queryParameters: {
         'patientId': ?patientId,
         if (status != null) 'status': status.apiValue,
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
         if (fromDate != null) 'fromDate': AppTimezone.toBackendIso(fromDate),
         if (toDate != null) 'toDate': AppTimezone.toBackendIso(toDate),
         'skip': ?skip,

@@ -12,6 +12,7 @@ import 'package:helty/src/pharmacy/models/pharmacy_model.dart';
 import 'package:helty/src/pharmacy/services/pharmacy_service.dart';
 import 'package:helty/src/services/medication_order_service.dart';
 import 'package:helty/src/shared/department_colors.dart';
+import 'package:helty/src/widgets/all_dates_checkbox.dart';
 
 import '../models/pharmacy_queue_models.dart';
 import '../services/pharmacy_queue_service.dart';
@@ -49,9 +50,12 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
   List<QueueOrder> _orders = [];
   bool _loading = true;
   bool _loadingMore = false;
+  final Set<String> _dispensingMedIds = <String>{};
+  final Set<String> _deletingMedIds = <String>{};
   String? _error;
   DateTime? _fromDate;
   DateTime? _toDate;
+  bool _allDates = false;
   int _totalFromServer = 0;
   bool _listExhausted = false;
 
@@ -410,9 +414,10 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
     DateTime? from,
     DateTime? to,
   }) async {
+    if (reset && _loading && _orders.isNotEmpty) return;
     final f = from ?? _fromDate;
     final t = to ?? _toDate;
-    if (f == null || t == null) return;
+    if (!_allDates && (f == null || t == null)) return;
 
     final prevId = _selectedOrder?.id ?? widget.invoiceId?.trim();
     if (reset) {
@@ -428,8 +433,8 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
     try {
       final searchQuery = _searchCtrl.text.trim();
       final page = await _queueService.listInvoiceDrugs(
-        fromDate: f.toIso8601String(),
-        toDate: t.toIso8601String(),
+        fromDate: _allDates || f == null ? null : f.toIso8601String(),
+        toDate: _allDates || t == null ? null : t.toIso8601String(),
         skip: reset ? 0 : _orders.length,
         take: _pageSize,
         query: searchQuery.isEmpty ? null : searchQuery,
@@ -437,8 +442,8 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
       if (!mounted) return;
 
       setState(() {
-        _fromDate = f;
-        _toDate = t;
+        if (f != null) _fromDate = f;
+        if (t != null) _toDate = t;
         if (reset) {
           _orders = page.orders;
           _stockByItemId.clear();
@@ -512,10 +517,12 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
     QueueOrder order,
     PrescribedMedication med,
   ) async {
+    if (_dispensingMedIds.contains(med.id)) return;
     if (!_canDispense(order, med)) return;
     final locationId = _selectedDispensaryId;
     if (locationId == null) return;
     final qty = med.quantity;
+    setState(() => _dispensingMedIds.add(med.id));
     try {
       final selectedStock = _effectiveStock(med);
       if (selectedStock < qty) {
@@ -548,6 +555,8 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
           context,
         ).showSnackBar(SnackBar(content: Text('Dispense failed: $e')));
       }
+    } finally {
+      if (mounted) setState(() => _dispensingMedIds.remove(med.id));
     }
   }
 
@@ -685,8 +694,10 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
   ) async {
     if (!_canDeleteMedication(order, med)) return;
 
+    if (_deletingMedIds.contains(med.id)) return;
     final confirmed = await _confirmDeletePrescription(med);
     if (!confirmed || !mounted) return;
+    setState(() => _deletingMedIds.add(med.id));
 
     showDialog<void>(
       context: context,
@@ -751,6 +762,8 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
           SnackBar(content: Text('Could not delete prescription: $e')),
         );
       }
+    } finally {
+      if (mounted) setState(() => _deletingMedIds.remove(med.id));
     }
   }
 
@@ -762,9 +775,16 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
     if (!_canDeleteMedication(order, med)) {
       return const SizedBox.shrink();
     }
+    final deleting = _deletingMedIds.contains(med.id);
     return IconButton(
-      onPressed: () => _deleteMedication(order, med),
-      icon: const Icon(Icons.delete_outline, size: 20),
+      onPressed: deleting ? null : () => _deleteMedication(order, med),
+      icon: deleting
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.delete_outline, size: 20),
       tooltip: 'Delete prescription',
       style: IconButton.styleFrom(
         foregroundColor: colorScheme.error,
@@ -883,8 +903,19 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
       alignment: WrapAlignment.end,
       children: [
         IconButton.filled(
-          onPressed: () => _dispenseMedication(order, med),
-          icon: const Icon(Icons.vaccines, size: 20),
+          onPressed: _dispensingMedIds.contains(med.id)
+              ? null
+              : () => _dispenseMedication(order, med),
+          icon: _dispensingMedIds.contains(med.id)
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.vaccines, size: 20),
           tooltip: 'Dispense',
           style: IconButton.styleFrom(
             backgroundColor: DepartmentColors.pharmacy,
@@ -1089,7 +1120,7 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
               runSpacing: 8,
               children: [
                 OutlinedButton.icon(
-                  onPressed: _loading || _loadingMore
+                  onPressed: _loading || _loadingMore || _allDates
                       ? null
                       : _pickQueueDateRange,
                   icon: const Icon(Icons.date_range, size: 18),
@@ -1097,6 +1128,15 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
                     '${DateFormatter.shortDate(from)} - ${DateFormatter.shortDate(to)}',
                     style: const TextStyle(fontSize: 12),
                   ),
+                ),
+                AllDatesCheckbox(
+                  value: _allDates,
+                  onChanged: _loading || _loadingMore
+                      ? null
+                      : (value) {
+                          setState(() => _allDates = value);
+                          _refreshOrders(reset: true);
+                        },
                 ),
               ],
             ),
@@ -1243,7 +1283,7 @@ class _WaitingPatientScreenState extends State<WaitingPatientScreen> {
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
-                onPressed: () => _refreshOrders(reset: true),
+                onPressed: _loading ? null : () => _refreshOrders(reset: true),
                 icon: const Icon(Icons.refresh, size: 18),
                 label: const Text('Retry'),
               ),

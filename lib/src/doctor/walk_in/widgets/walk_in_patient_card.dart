@@ -16,6 +16,7 @@ class WalkInPatientCard extends StatelessWidget {
     required this.onView,
     required this.onAssignRoom,
     required this.onDoubleTap,
+    this.assigning = false,
   });
 
   final WaitingPatientModel waiting;
@@ -24,6 +25,7 @@ class WalkInPatientCard extends StatelessWidget {
   final VoidCallback onView;
   final VoidCallback onAssignRoom;
   final VoidCallback onDoubleTap;
+  final bool assigning;
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +81,7 @@ class WalkInPatientCard extends StatelessWidget {
                     onStart: onStart,
                     onView: onView,
                     onAssignRoom: onAssignRoom,
+                    assigning: assigning,
                   ),
                 ),
               ],
@@ -106,6 +109,7 @@ class WalkInPatientCardList extends StatelessWidget {
     required this.onView,
     required this.onAssignRoom,
     required this.onDoubleTap,
+    this.assigning = false,
   });
 
   final List<WaitingPatientModel> patients;
@@ -121,6 +125,7 @@ class WalkInPatientCardList extends StatelessWidget {
   final ValueChanged<WaitingPatientModel> onView;
   final ValueChanged<WaitingPatientModel> onAssignRoom;
   final ValueChanged<WaitingPatientModel> onDoubleTap;
+  final bool assigning;
 
   @override
   Widget build(BuildContext context) {
@@ -156,6 +161,7 @@ class WalkInPatientCardList extends StatelessWidget {
                     onStart: () => onStart(waiting),
                     onView: () => onView(waiting),
                     onAssignRoom: () => onAssignRoom(waiting),
+                    assigning: assigning,
                     onDoubleTap: () => onDoubleTap(waiting),
                   ),
                 );

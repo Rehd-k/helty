@@ -8,6 +8,8 @@ import 'package:helty/src/billings/inpatient_charge_models.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
 import 'package:helty/src/models/discount_policy_models.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/request_debouncer.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/billings/pay.bill.dart';
 import 'package:helty/src/billings/widgets/purchases_consumable_billing_panel.dart';
 import 'package:helty/src/printing/core/display_id.dart';
@@ -25,7 +27,7 @@ import 'package:helty/src/providers/service_providers.dart';
 import 'package:helty/src/paitients/patient_providers.dart';
 import 'package:helty/src/admissions/admission_discharge_helpers.dart';
 import 'package:helty/src/admissions/discharge_admission_dialog.dart';
-import 'package:helty/src/admissions/widgets/ward_stay_timeline.dart';
+import 'package:helty/src/admissions/widgets/ward_stay_menu.dart';
 import 'package:helty/src/purchases/models/purchases_model.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/models/admission_model.dart';
@@ -162,6 +164,10 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   final Set<String> _selectedLineIdsForPay = {};
   List<DiscountPolicy> _discountPolicies = const [];
   bool _coverageBusy = false;
+  bool _discharging = false;
+  bool _refundBusy = false;
+  final Set<String> _recurringBusyIds = <String>{};
+  bool _recurringBulkBusy = false;
   List<BillingInvoiceRefundRequest> _refundRequests = const [];
   bool _refundRequestsLoading = false;
   String? _refundRequestsError;
@@ -230,6 +236,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   }
 
   Future<void> _loadRefundRequests() async {
+    if (_refundRequestsLoading) return;
     final id = _billingDetail?.id ?? _activeInvoiceId.trim();
     if (id.isEmpty) return;
     setState(() {
@@ -253,10 +260,12 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   }
 
   Future<void> _submitRefundRequest(BillingInvoiceItem line) async {
+    if (_refundBusy) return;
     final invoice = _billingDetail;
     if (invoice == null || !mounted) return;
     final reason = await showInvoiceItemRefundReasonDialog(context);
     if (reason == null || !mounted) return;
+    setState(() => _refundBusy = true);
     try {
       await _invoiceService.submitItemRefundRequest(
         invoiceId: invoice.id,
@@ -286,15 +295,19 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _refundBusy = false);
     }
   }
 
   Future<void> _cancelRefundRequest(BillingInvoiceItem line) async {
+    if (_refundBusy) return;
     final invoice = _billingDetail;
     final requestId = line.activeRefundRequest?.id;
     if (invoice == null || requestId == null || !mounted) return;
     final confirmed = await showCancelInvoiceItemRefundDialog(context);
     if (!confirmed || !mounted) return;
+    setState(() => _refundBusy = true);
     try {
       await _invoiceService.cancelItemRefundRequest(
         invoiceId: invoice.id,
@@ -311,6 +324,8 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _refundBusy = false);
     }
   }
 
@@ -452,6 +467,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   }
 
   Future<void> _loadBillingData() async {
+    if (_loading && _billingDetail != null) return;
     final id = _activeInvoiceId.trim();
     if (id.isEmpty) {
       setState(() {
@@ -1304,6 +1320,8 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
   }) async {
     final invoice = _billingDetail;
     if (invoice == null || !line.isRecurringDaily || !mounted) return;
+    if (_recurringBusyIds.contains(line.id) || _recurringBulkBusy) return;
+    setState(() => _recurringBusyIds.add(line.id));
     try {
       if (pause) {
         await _invoiceService.pauseRecurringItem(
@@ -1333,12 +1351,15 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Unable to update recurring line: $e')),
       );
+    } finally {
+      if (mounted) setState(() => _recurringBusyIds.remove(line.id));
     }
   }
 
   Future<void> _applyHmoSplit() async {
     final detail = _billingDetail;
     final staff = ref.read(authProvider).staff;
+    if (_coverageBusy) return;
     if (detail == null || !canSplitWithHmo(staff)) return;
     if ((detail.patientHmoId ?? '').trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1346,12 +1367,15 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
       );
       return;
     }
+    setState(() => _coverageBusy = true);
     final percent = await showApplyHmoPercentDialog(
       context,
       defaultPercent: detail.patientHmoDefaultCoveragePercent,
     );
-    if (percent == null || !mounted) return;
-    setState(() => _coverageBusy = true);
+    if (percent == null || !mounted) {
+      if (mounted) setState(() => _coverageBusy = false);
+      return;
+    }
     try {
       final covered = await _invoiceService.applyHmoCoverage(
         invoiceId: detail.id,
@@ -2019,7 +2043,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
                     IconButton(
                       tooltip: 'Retry',
                       visualDensity: VisualDensity.compact,
-                      onPressed: _loadBillingData,
+                      onPressed: _loading ? null : _loadBillingData,
                       icon: const Icon(Icons.refresh),
                     ),
                 ],
@@ -2089,13 +2113,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
                     ),
                     if (_wardStaySegments.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      HeltySurfaceCard(
-                        padding: const EdgeInsets.all(12),
-                        child: WardStayTimeline(
-                          segments: _wardStaySegments,
-                          compact: true,
-                        ),
-                      ),
+                      WardStayMenu(segments: _wardStaySegments),
                     ],
                     const SizedBox(height: 10),
                     _categoryStrip(snap),
@@ -2174,7 +2192,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
               Text(_loadError!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
               FilledButton.icon(
-                onPressed: _loadBillingData,
+                onPressed: _loading ? null : _loadBillingData,
                 icon: const Icon(Icons.refresh, size: 18),
                 label: const Text('Retry'),
               ),
@@ -2351,7 +2369,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
     final refresh = IconButton(
       tooltip: 'Reload invoice',
       visualDensity: VisualDensity.compact,
-      onPressed: _loadBillingData,
+      onPressed: _loading ? null : _loadBillingData,
       icon: const Icon(Icons.refresh),
     );
     if (compact) {
@@ -3355,8 +3373,13 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
         label: 'Discharge',
         icon: Icons.logout,
         colors: const [_accentPink, _accentPurple],
-        onPressed: () =>
-            _showDischargeDialog(context, snap.patientUuid, snap.patientName),
+        onPressed: _discharging
+            ? null
+            : () => _showDischargeDialog(
+                context,
+                snap.patientUuid,
+                snap.patientName,
+              ),
       ),
     ];
   }
@@ -4297,7 +4320,7 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
               Text(_refundRequestsError!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
               FilledButton(
-                onPressed: _loadRefundRequests,
+                onPressed: _refundRequestsLoading ? null : _loadRefundRequests,
                 child: const Text('Retry'),
               ),
             ],
@@ -5019,6 +5042,8 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
       ),
     );
     if (action == null || !mounted) return;
+    if (_recurringBulkBusy) return;
+    setState(() => _recurringBulkBusy = true);
 
     try {
       if (action == 'pause_all') {
@@ -5065,6 +5090,8 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
       ScaffoldMessenger.of(this.context).showSnackBar(
         SnackBar(content: Text('Unable to update recurring items: $e')),
       );
+    } finally {
+      if (mounted) setState(() => _recurringBulkBusy = false);
     }
   }
 
@@ -5073,8 +5100,10 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
     String patientId,
     String patientName,
   ) async {
+    if (_discharging) return;
     final payload = await showDischargeAdmissionDialog(context);
     if (payload == null || !mounted) return;
+    setState(() => _discharging = true);
     try {
       final admissionId = await resolveActiveAdmissionId(
         _admissionService,
@@ -5102,6 +5131,8 @@ class _PatientBillingScreenState extends ConsumerState<PatientBillingScreen>
       ScaffoldMessenger.of(
         this.context,
       ).showSnackBar(SnackBar(content: Text('Discharge failed: $e')));
+    } finally {
+      if (mounted) setState(() => _discharging = false);
     }
   }
 }
@@ -5238,10 +5269,14 @@ class _AddOtherBillsSheet extends ConsumerStatefulWidget {
 
 class _AddOtherBillsSheetState extends ConsumerState<_AddOtherBillsSheet> {
   final TextEditingController _searchController = TextEditingController();
+  final RequestDebouncer _searchDebouncer = RequestDebouncer();
   String _query = '';
+  bool _searchPending = false;
+  bool _adding = false;
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -5286,12 +5321,41 @@ class _AddOtherBillsSheetState extends ConsumerState<_AddOtherBillsSheet> {
                 decoration: InputDecoration(
                   hintText: 'Search services (room, daily, etc.)',
                   prefixIcon: const Icon(Icons.search),
+                  suffixIcon: SearchFieldBusySuffix(
+                    busy: _searchPending || servicesAsync.isLoading,
+                    hasText: _searchController.text.isNotEmpty,
+                    onClear: () {
+                      _searchDebouncer.cancel();
+                      _searchController.clear();
+                      setState(() {
+                        _searchPending = false;
+                        _query = '';
+                      });
+                    },
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   filled: true,
                 ),
-                onChanged: (v) => setState(() => _query = v),
+                onChanged: (v) {
+                  setState(() => _searchPending = true);
+                  _searchDebouncer.schedule(() {
+                    if (!mounted) return;
+                    setState(() {
+                      _searchPending = false;
+                      _query = v;
+                    });
+                  });
+                },
+                onSubmitted: (v) => _searchDebouncer.flush(() {
+                  if (!mounted) return;
+                  setState(() {
+                    _searchPending = false;
+                    _query = v;
+                  });
+                }),
+                textInputAction: TextInputAction.search,
               ),
             ),
             const SizedBox(height: 16),
@@ -5331,14 +5395,24 @@ class _AddOtherBillsSheetState extends ConsumerState<_AddOtherBillsSheet> {
                               ),
                             ),
                           ),
-                          trailing: Text(
-                            service.cost.toFinancial(isMoney: true),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                          onTap: () => _addServiceToInvoice(context, service),
+                          trailing: _adding
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(
+                                  service.cost.toFinancial(isMoney: true),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                          onTap: _adding
+                              ? null
+                              : () => _addServiceToInvoice(context, service),
                         ),
                       );
                     },
@@ -5367,6 +5441,7 @@ class _AddOtherBillsSheetState extends ConsumerState<_AddOtherBillsSheet> {
     BuildContext context,
     ServiceModel service,
   ) async {
+    if (_adding) return;
     String fmtDay(DateTime d) =>
         '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
     final qtyCtrl = TextEditingController(text: '1');
@@ -5458,6 +5533,7 @@ class _AddOtherBillsSheetState extends ConsumerState<_AddOtherBillsSheet> {
       );
       return;
     }
+    setState(() => _adding = true);
     try {
       await widget.invoiceService.addBillingItem(
         invoiceId: widget.invoiceId,
@@ -5488,6 +5564,8 @@ class _AddOtherBillsSheetState extends ConsumerState<_AddOtherBillsSheet> {
           ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _adding = false);
     }
   }
 }

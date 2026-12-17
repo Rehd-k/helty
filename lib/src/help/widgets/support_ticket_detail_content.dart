@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../chat/services/internal_chat_socket.dart';
+import '../../core/utils/request_debouncer.dart';
+import '../../core/widgets/search_field_busy_suffix.dart';
 import '../../models/staff_model.dart';
 import '../../models/super_admin_department_preview.dart';
 import '../../providers/auth_provider.dart';
@@ -497,7 +499,15 @@ class _StaffPickerDialog extends ConsumerStatefulWidget {
 }
 
 class _StaffPickerDialogState extends ConsumerState<_StaffPickerDialog> {
+  final RequestDebouncer _debouncer = RequestDebouncer();
   String _query = '';
+  bool _pending = false;
+
+  @override
+  void dispose() {
+    _debouncer.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -519,13 +529,41 @@ class _StaffPickerDialogState extends ConsumerState<_StaffPickerDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Search staff',
                 hintText: 'Name, email, or ID',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
                 isDense: true,
+                suffixIcon: SearchFieldBusySuffix(
+                  busy: _pending || asyncStaff.isLoading,
+                  hasText: _query.isNotEmpty,
+                  onClear: () {
+                    _debouncer.cancel();
+                    setState(() {
+                      _pending = false;
+                      _query = '';
+                    });
+                  },
+                ),
               ),
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (v) {
+                setState(() => _pending = true);
+                _debouncer.schedule(() {
+                  if (!mounted) return;
+                  setState(() {
+                    _pending = false;
+                    _query = v;
+                  });
+                });
+              },
+              onSubmitted: (v) => _debouncer.flush(() {
+                if (!mounted) return;
+                setState(() {
+                  _pending = false;
+                  _query = v;
+                });
+              }),
+              textInputAction: TextInputAction.search,
             ),
             const SizedBox(height: 12),
             Expanded(

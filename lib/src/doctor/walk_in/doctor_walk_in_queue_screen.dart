@@ -4,7 +4,9 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
+import 'package:helty/src/core/errors/user_facing_error.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/request_debouncer.dart';
 import 'package:helty/src/motion/motion.dart';
 import 'package:helty/src/doctor/walk_in/walk_in_queue_metrics.dart';
 import 'package:helty/src/doctor/walk_in/widgets/walk_in_filter_bar.dart';
@@ -47,6 +49,8 @@ class _DoctorWalkInQueueScreenState
   final _departmentService = DepartmentService();
   final _queueKey = GlobalKey();
   final _searchCtrl = TextEditingController();
+  final RequestDebouncer _searchDebouncer = RequestDebouncer();
+  bool _searchPending = false;
 
   List<WaitingPatientModel> _patients = [];
   List<ConsultingRoomModel> _consultingRooms = [];
@@ -57,6 +61,7 @@ class _DoctorWalkInQueueScreenState
   String _statusValue = 'all';
   final bool _sortLongestFirst = true;
   bool _loading = false;
+  bool _assigning = false;
   bool _reloadQueued = false;
   bool _queuedReset = false;
   bool _loadingRooms = false;
@@ -74,18 +79,12 @@ class _DoctorWalkInQueueScreenState
     super.initState();
     _fromDate = AppTimezone.startOfDay();
     _toDate = AppTimezone.endOfDay();
-    _searchCtrl.addListener(() {
-      final q = _searchCtrl.text.trim();
-      if (q != _searchQuery) {
-        _searchQuery = q;
-        _loadPatients(reset: true);
-      }
-    });
     _loadSavedRoomAndData();
   }
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -223,6 +222,40 @@ class _DoctorWalkInQueueScreenState
     }
   }
 
+  void _onSearchChanged(String _) {
+    setState(() => _searchPending = true);
+    _searchDebouncer.schedule(() {
+      if (!mounted) return;
+      final q = _searchCtrl.text.trim();
+      setState(() {
+        _searchPending = false;
+        _searchQuery = q;
+      });
+      _loadPatients(reset: true);
+    });
+  }
+
+  void _onSearchSubmitted(String _) {
+    _searchDebouncer.flush(() {
+      if (!mounted) return;
+      setState(() {
+        _searchPending = false;
+        _searchQuery = _searchCtrl.text.trim();
+      });
+      _loadPatients(reset: true);
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebouncer.cancel();
+    _searchCtrl.clear();
+    setState(() {
+      _searchPending = false;
+      _searchQuery = '';
+    });
+    _loadPatients(reset: true);
+  }
+
   Future<void> _loadPatients({bool reset = false}) async {
     if (reset) _skip = 0;
     if (_loading) {
@@ -249,7 +282,13 @@ class _DoctorWalkInQueueScreenState
       setState(() => _loading = false);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Failed to load patients: $e')));
+      ).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed to load patients: ${userFacingErrorMessage(e)}',
+          ),
+        ),
+      );
     }
     if (_reloadQueued && mounted) {
       final queuedReset = _queuedReset;
@@ -355,6 +394,7 @@ class _DoctorWalkInQueueScreenState
   }
 
   Future<void> _assignRoom(WaitingPatientModel waiting) async {
+    if (_assigning) return;
     if (_consultingRooms.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No consulting rooms available.')),
@@ -405,6 +445,7 @@ class _DoctorWalkInQueueScreenState
       },
     );
     if (room == null) return;
+    setState(() => _assigning = true);
     try {
       await _waitingService.updateWaitingPatientAssignment(
         invoiceId: waiting.invoiceId,
@@ -420,6 +461,8 @@ class _DoctorWalkInQueueScreenState
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Failed to assign room: $e')));
+    } finally {
+      if (mounted) setState(() => _assigning = false);
     }
   }
 
@@ -560,7 +603,8 @@ class _DoctorWalkInQueueScreenState
           onNext: _goNext,
           onStart: _onPatientDoubleTap,
           onView: _onView,
-          onAssignRoom: _assignRoom,
+          onAssignRoom: _assigning ? (_) {} : _assignRoom,
+          assigning: _assigning,
           onDoubleTap: _onRowActivate,
         ),
       );
@@ -579,7 +623,8 @@ class _DoctorWalkInQueueScreenState
         onNext: _goNext,
         onStart: _onPatientDoubleTap,
         onView: _onView,
-        onAssignRoom: _assignRoom,
+        onAssignRoom: _assigning ? (_) {} : _assignRoom,
+        assigning: _assigning,
         onDoubleTap: _onRowActivate,
       ),
     );
@@ -625,6 +670,10 @@ class _DoctorWalkInQueueScreenState
           );
           final filters = WalkInFilterBar(
             searchController: _searchCtrl,
+            searchBusy: _searchPending || _loading,
+            onSearchChanged: _onSearchChanged,
+            onSearchSubmitted: _onSearchSubmitted,
+            onSearchCleared: _clearSearch,
             consultingRooms: _consultingRooms,
             selectedRoom: _selectedRoom,
             onRoomChanged: _onConsultingRoomChanged,

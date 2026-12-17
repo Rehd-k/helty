@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/services/invoice_purchases_service.dart';
 
@@ -446,11 +447,15 @@ class _PurchasesUsageHistoryScreenState
                 ),
                 TextField(
                   controller: _patientCtrl,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'Patient search',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
+                    prefixIcon: const Icon(Icons.search),
+                    border: const OutlineInputBorder(),
                     isDense: true,
+                    suffixIcon: SearchFieldBusySuffix(
+                      busy: (_debounce?.isActive ?? false) || _loading,
+                      hasText: _patientCtrl.text.isNotEmpty,
+                    ),
                   ),
                 ),
                 if (_selectedItemId != null)
@@ -920,10 +925,14 @@ class _PurchaseItemPickerSheetState extends State<_PurchaseItemPickerSheet> {
           children: [
             TextField(
               controller: _searchCtrl,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Search purchase item',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.search),
+                border: const OutlineInputBorder(),
+                suffixIcon: SearchFieldBusySuffix(
+                  busy: (_debounce?.isActive ?? false) || _loading,
+                  hasText: _searchCtrl.text.isNotEmpty,
+                ),
               ),
             ),
             const SizedBox(height: 8),

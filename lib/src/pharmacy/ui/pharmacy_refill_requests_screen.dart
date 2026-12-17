@@ -10,6 +10,7 @@ import 'package:helty/src/pharmacy/widgets/medication_workflow_badges.dart';
 import 'package:helty/src/pharmacy/widgets/pharmacy_refill_bill_dialog.dart';
 import 'package:helty/src/pharmacy/widgets/pharmacy_refill_review_dialog.dart';
 import 'package:helty/src/providers/auth_provider.dart';
+import 'package:helty/src/widgets/all_dates_checkbox.dart';
 
 enum _QuickRange { today, last7, thisMonth }
 
@@ -39,6 +40,7 @@ class _PharmacyRefillRequestsScreenState
   RefillRequestStatus _status = RefillRequestStatus.pending;
   DateTime _from = _startOfDay(DateTime.now());
   DateTime _to = _endOfDay(DateTime.now());
+  bool _allDates = false;
 
   @override
   void initState() {
@@ -69,8 +71,8 @@ class _PharmacyRefillRequestsScreenState
       final page = await _service.list(
         status: _status,
         patientId: patientQuery.isEmpty ? null : patientQuery,
-        fromDate: _from,
-        toDate: _to,
+        fromDate: _allDates ? null : _from,
+        toDate: _allDates ? null : _to,
         skip: reset ? 0 : _skip,
         take: _pageSize,
       );
@@ -267,6 +269,11 @@ class _PharmacyRefillRequestsScreenState
     await _load(reset: true);
   }
 
+  void _setAllDates(bool value) {
+    setState(() => _allDates = value);
+    _load(reset: true);
+  }
+
   void _applyQuickRange(_QuickRange quickRange) {
     final now = DateTime.now();
     switch (quickRange) {
@@ -375,29 +382,35 @@ class _PharmacyRefillRequestsScreenState
                   ),
                 ),
                 OutlinedButton.icon(
-                  onPressed: _loading || _working ? null : _pickDateRange,
+                  onPressed: _loading || _working || _allDates
+                      ? null
+                      : _pickDateRange,
                   icon: const Icon(Icons.date_range),
                   label: Text(
                     '${DateFormatter.shortDate(_from)} - ${DateFormatter.shortDate(_to)}',
                   ),
                 ),
                 FilledButton.tonal(
-                  onPressed: _loading || _working
+                  onPressed: _loading || _working || _allDates
                       ? null
                       : () => _applyQuickRange(_QuickRange.today),
                   child: const Text('Today'),
                 ),
                 FilledButton.tonal(
-                  onPressed: _loading || _working
+                  onPressed: _loading || _working || _allDates
                       ? null
                       : () => _applyQuickRange(_QuickRange.last7),
                   child: const Text('Last 7 days'),
                 ),
                 FilledButton.tonal(
-                  onPressed: _loading || _working
+                  onPressed: _loading || _working || _allDates
                       ? null
                       : () => _applyQuickRange(_QuickRange.thisMonth),
                   child: const Text('This month'),
+                ),
+                AllDatesCheckbox(
+                  value: _allDates,
+                  onChanged: _loading || _working ? null : _setAllDates,
                 ),
               ],
             ),

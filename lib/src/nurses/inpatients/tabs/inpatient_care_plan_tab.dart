@@ -20,6 +20,7 @@ class _InpatientCarePlanScreenState extends State<InpatientCarePlanScreen> {
   final _service = CarePlanService();
   List<CarePlanModel> _plans = [];
   bool _loading = true;
+  bool _patching = false;
   String? _error;
   String? _lastAdmissionId;
 
@@ -81,6 +82,8 @@ class _InpatientCarePlanScreenState extends State<InpatientCarePlanScreen> {
     String? status,
     String? evaluation,
   }) async {
+    if (_patching) return;
+    setState(() => _patching = true);
     try {
       await _service.update(
         admissionId: admissionId,
@@ -106,6 +109,8 @@ class _InpatientCarePlanScreenState extends State<InpatientCarePlanScreen> {
           SnackBar(content: Text('$e')),
         );
       }
+    } finally {
+      if (mounted) setState(() => _patching = false);
     }
   }
 
@@ -175,7 +180,7 @@ class _InpatientCarePlanScreenState extends State<InpatientCarePlanScreen> {
           children: [
             Text(_error!, textAlign: TextAlign.center),
             TextButton(
-              onPressed: () => _load(admissionId),
+              onPressed: _loading ? null : () => _load(admissionId),
               child: const Text('Retry'),
             ),
           ],
@@ -204,6 +209,7 @@ class _InpatientCarePlanScreenState extends State<InpatientCarePlanScreen> {
                     .map(
                       (p) => _CarePlanProblemTile(
                         plan: p,
+                        busy: _patching,
                         onMarkAchieved: () => _patchPlan(
                           context,
                           admissionId,
@@ -230,11 +236,13 @@ class _CarePlanProblemTile extends StatelessWidget {
     required this.plan,
     required this.onMarkAchieved,
     required this.onUpdateEvaluation,
+    this.busy = false,
   });
 
   final CarePlanModel plan;
   final VoidCallback onMarkAchieved;
   final VoidCallback onUpdateEvaluation;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -303,12 +311,18 @@ class _CarePlanProblemTile extends StatelessWidget {
               spacing: 8,
               children: [
                 TextButton.icon(
-                  onPressed: onMarkAchieved,
-                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  onPressed: busy ? null : onMarkAchieved,
+                  icon: busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.check_circle_outline, size: 18),
                   label: const Text('Mark achieved'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: onUpdateEvaluation,
+                  onPressed: busy ? null : onUpdateEvaluation,
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: const Text('Update evaluation'),
                 ),

@@ -79,6 +79,7 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
   late TextEditingController _hmoController;
   String? _selectedHmoId;
   List<HmoListItem> _hmoPlans = [];
+  bool _saving = false;
   bool _loadingHmos = true;
   final WardService _wardService = WardService();
   List<Ward> _wards = [];
@@ -547,7 +548,9 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
   }
 
   Future<void> _save({bool forceCreate = false}) async {
+    if (!forceCreate && _saving) return;
     if (_formKey.currentState?.validate() ?? false) {
+      if (!forceCreate) setState(() => _saving = true);
       final payload = _buildPatientForSave();
       final service = ref.read(patientServiceProvider);
       final routeKey = widget.patient?.id ?? widget.patient?.patientId;
@@ -605,6 +608,8 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      } finally {
+        if (!forceCreate && mounted) setState(() => _saving = false);
       }
     }
   }
@@ -1101,7 +1106,7 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 260),
                       child: ElevatedButton(
-                        onPressed: _save,
+                        onPressed: _saving ? null : _save,
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                             vertical: 16.0,
@@ -1111,9 +1116,15 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: Text(
-                          isEditing ? 'Update Patient' : 'Create Patient',
-                        ),
+                        child: _saving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Text(
+                                isEditing ? 'Update Patient' : 'Create Patient',
+                              ),
                       ),
                     ),
                   ),

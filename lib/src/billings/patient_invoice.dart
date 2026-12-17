@@ -25,9 +25,12 @@ Future<void> showNewPatientInvoiceForm(
   final wardsFuture = wardService.fetchWards();
   final hmosFuture = collectHmo ? HmoService().list(take: 200) : null;
 
+  var saving = false;
   return showDialog<void>(
     context: context,
     builder: (context) {
+      return StatefulBuilder(
+        builder: (context, setDialogState) {
       return AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         backgroundColor: colorScheme.surface,
@@ -288,17 +291,39 @@ Future<void> showNewPatientInvoiceForm(
             ),
           ),
           ElevatedButton.icon(
-            onPressed: () {
-              if (phoneNumber != null && phoneNumber.text.trim().isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Phone number is required')),
-                );
-                return;
-              }
-              createNewPatient();
-              Navigator.pop(context);
-            },
-            icon: const Icon(Icons.check, size: 16, color: Colors.white),
+            onPressed: saving
+                ? null
+                : () async {
+                    if (phoneNumber != null &&
+                        phoneNumber.text.trim().isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Phone number is required'),
+                        ),
+                      );
+                      return;
+                    }
+                    setDialogState(() => saving = true);
+                    try {
+                      final result = createNewPatient();
+                      if (result is Future) await result;
+                      if (context.mounted) Navigator.pop(context);
+                    } finally {
+                      if (context.mounted) {
+                        setDialogState(() => saving = false);
+                      }
+                    }
+                  },
+            icon: saving
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.check, size: 16, color: Colors.white),
             label: const Text(
               "Render Service",
               style: TextStyle(
@@ -315,6 +340,8 @@ Future<void> showNewPatientInvoiceForm(
             ),
           ),
         ],
+      );
+        },
       );
     },
   );

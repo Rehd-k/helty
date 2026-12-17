@@ -14,6 +14,7 @@ import '../services/service_category_service.dart';
 import '../services/service_service.dart';
 import '../services/staff_service.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import '../auth/hospital_service_permissions.dart';
 import '../providers/auth_provider.dart';
 import 'setup_widgets/setup_form_widgets.dart';
@@ -1306,18 +1307,16 @@ class _ServiceTableState extends State<_ServiceTable> {
             decoration: InputDecoration(
               hintText: 'Search by service name (server)',
               prefixIcon: const Icon(Icons.search, size: 22),
-              suffixIcon: _searchCtrl.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Clear',
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchDebounce?.cancel();
-                        _searchCtrl.clear();
-                        setState(() => _pageIndex = 0);
-                        _fetchPage(silent: _rows.isNotEmpty);
-                      },
-                    ),
+              suffixIcon: SearchFieldBusySuffix(
+                busy: (_searchDebounce?.isActive ?? false) || _fetching,
+                hasText: _searchCtrl.text.isNotEmpty,
+                onClear: () {
+                  _searchDebounce?.cancel();
+                  _searchCtrl.clear();
+                  setState(() => _pageIndex = 0);
+                  _fetchPage(silent: _rows.isNotEmpty);
+                },
+              ),
               filled: true,
               fillColor: cs.surfaceContainerHighest.withValues(alpha: 0.35),
               border: OutlineInputBorder(

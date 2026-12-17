@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:helty/src/core/platform/save_bytes.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/request_debouncer.dart';
 import 'package:helty/src/motion/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
@@ -21,6 +22,7 @@ import 'package:helty/src/printing/pdf/lab_order_pdf.dart';
 import 'package:helty/src/printing/pdf/report_template_picker.dart';
 import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/src/helper/app_timezone.dart';
+import 'package:helty/src/widgets/all_dates_checkbox.dart';
 import 'package:helty/src/widgets/helty_surface.dart';
 import 'package:printing/printing.dart';
 
@@ -34,15 +36,18 @@ class LabDashboardScreen extends ConsumerStatefulWidget {
 
 class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
   LabOrderStatus? _filterStatus;
-  static const _skip = 0;
+  int _orderSkip = 0;
   static const _take = 100;
   static const _pageSize = 20;
 
   /// Summary + order list (aligned with [view_waiting_patient] defaults).
   late DateTimeRange _ordersDateRange;
   final _searchCtrl = TextEditingController();
+  final RequestDebouncer _searchDebouncer = RequestDebouncer();
   String _searchQuery = '';
+  bool _allDates = false;
   int _pageSkip = 0;
+  bool _importingConfig = false;
 
   @override
   void initState() {
@@ -50,17 +55,22 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
     final n = AppTimezone.now();
     _ordersDateRange = _dateRangeForDay(n);
     _searchCtrl.addListener(() {
-      final q = _searchCtrl.text.trim();
-      if (q == _searchQuery) return;
-      setState(() {
-        _searchQuery = q;
-        _pageSkip = 0;
+      _searchDebouncer.schedule(() {
+        if (!mounted) return;
+        final q = _searchCtrl.text.trim();
+        if (q == _searchQuery) return;
+        setState(() {
+          _searchQuery = q;
+          _pageSkip = 0;
+          _orderSkip = 0;
+        });
       });
     });
   }
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -74,20 +84,27 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
   }
 
   /// Lagos wall-clock bounds for the orders API (converted to UTC in [LabApiService]).
-  LabOrdersParams _ordersParams() {
+  LabOrdersParams _ordersParams({bool includeStatus = true}) {
     final r = _ordersDateRange;
+    final search = _searchQuery.trim();
     return LabOrdersParams(
-      from: AppTimezone.dateTime(r.start.year, r.start.month, r.start.day),
-      to: AppTimezone.dateTime(
-        r.end.year,
-        r.end.month,
-        r.end.day,
-        23,
-        59,
-        59,
-        999,
-      ),
-      skip: _skip,
+      from: _allDates
+          ? null
+          : AppTimezone.dateTime(r.start.year, r.start.month, r.start.day),
+      to: _allDates
+          ? null
+          : AppTimezone.dateTime(
+              r.end.year,
+              r.end.month,
+              r.end.day,
+              23,
+              59,
+              59,
+              999,
+            ),
+      status: includeStatus ? _filterStatus : null,
+      search: search.isEmpty ? null : search,
+      skip: includeStatus ? _orderSkip : 0,
       take: _take,
     );
   }
@@ -161,6 +178,7 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
   }
 
   Future<void> _importLabConfig() async {
+    if (_importingConfig) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -184,6 +202,7 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
     );
     if (confirmed != true || !mounted) return;
 
+    setState(() => _importingConfig = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
       final picked = await FilePicker.pickFiles(
@@ -230,6 +249,8 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text('Import failed: $e')));
+    } finally {
+      if (mounted) setState(() => _importingConfig = false);
     }
   }
 
@@ -245,6 +266,15 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
     setState(() {
       _filterStatus = status;
       _pageSkip = 0;
+      _orderSkip = 0;
+    });
+  }
+
+  void _setAllDates(bool value) {
+    setState(() {
+      _allDates = value;
+      _pageSkip = 0;
+      _orderSkip = 0;
     });
   }
 
@@ -255,6 +285,7 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
         end: DateTime(to.year, to.month, to.day, 23, 59, 59, 999),
       );
       _pageSkip = 0;
+      _orderSkip = 0;
     });
     _retryOrdersLoad();
   }
@@ -345,7 +376,7 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
       LabKpiItem(
         label: 'Orders',
         value: '${orders.length}',
-        caption: 'Lab orders in range',
+        caption: _allDates ? 'Lab orders on any date' : 'Lab orders in range',
         icon: Icons.receipt_long_outlined,
         accent: LabClinicalUi.iconIndigo,
       ),
@@ -432,7 +463,11 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
           label: 'Import config',
           icon: Icons.upload_rounded,
           colors: [LabClinicalUi.iconPink, LabClinicalUi.iconAmber],
-          onPressed: _importLabConfig,
+          onPressed: _importingConfig
+              ? null
+              : () {
+                  _importLabConfig();
+                },
         ),
       ],
     ];
@@ -469,6 +504,7 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
 
   Widget _queuePanel({
     required List<LabOrder> orders,
+    required int serverTotal,
     required bool loading,
     required Object? error,
     required bool useCards,
@@ -478,7 +514,9 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
     }
     final groups = _groupOrdersByPatient(orders);
     final pageGroups = groups.skip(_pageSkip).take(_pageSize).toList();
-    final hasMore = _pageSkip + pageGroups.length < groups.length;
+    final hasMoreGroups = _pageSkip + pageGroups.length < groups.length;
+    final hasMoreServer = _orderSkip + orders.length < serverTotal;
+    final hasMore = hasMoreGroups || hasMoreServer;
     return _PatientOrdersList(
       groups: pageGroups,
       skip: _pageSkip,
@@ -491,12 +529,26 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
           ? 'No lab orders match the current filters.'
           : 'No patients on this page.',
       onPrev: () {
-        if (_pageSkip <= 0) return;
-        setState(() => _pageSkip = (_pageSkip - _pageSize).clamp(0, 1 << 30));
+        if (_pageSkip > 0) {
+          setState(() => _pageSkip = (_pageSkip - _pageSize).clamp(0, 1 << 30));
+          return;
+        }
+        if (_orderSkip <= 0) return;
+        setState(() {
+          _orderSkip = (_orderSkip - _take).clamp(0, 1 << 30);
+          _pageSkip = 0;
+        });
       },
       onNext: () {
-        if (!hasMore) return;
-        setState(() => _pageSkip += _pageSize);
+        if (hasMoreGroups) {
+          setState(() => _pageSkip += _pageSize);
+          return;
+        }
+        if (!hasMoreServer) return;
+        setState(() {
+          _orderSkip += _take;
+          _pageSkip = 0;
+        });
       },
       onOrderTap: _openOrder,
     );
@@ -529,8 +581,13 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
         staff?.accountType?.name.toLowerCase() == 'laboratory' ||
         staff?.accountType?.name.toLowerCase() == 'lab';
     final ordersAsync = ref.watch(labOrdersFutureProvider(_ordersParams()));
+    final kpiAsync = ref.watch(
+      labOrdersFutureProvider(_ordersParams(includeStatus: false)),
+    );
     final allOrders = ordersAsync.asData?.value.data ?? const <LabOrder>[];
+    final kpiOrders = kpiAsync.asData?.value.data ?? allOrders;
     final filteredOrders = _filteredOrders(allOrders);
+    final ordersTotal = ordersAsync.asData?.value.total ?? allOrders.length;
     final loading = ordersAsync.isLoading && allOrders.isEmpty;
     final error = ordersAsync.asError?.error;
 
@@ -555,7 +612,7 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
             compact: compact,
           );
           final kpis = LabKpiStrip(
-            items: _kpiItems(allOrders),
+            items: _kpiItems(kpiOrders),
             useSnapStrip: useSnapKpis,
           );
           final filters = LabFilterBar(
@@ -564,11 +621,16 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
             compact: compact,
             onSearchSubmitted: (_) {},
             primaryFilter: _statusDropdown(context),
+            allDatesControl: AllDatesCheckbox(
+              value: _allDates,
+              onChanged: _setAllDates,
+            ),
             filterMenuBody: LabDateFilterBody(
               from: _ordersDateRange.start,
               to: _ordersDateRange.end,
               onChanged: _applyDateRange,
               onRefresh: _retryOrdersLoad,
+              enabled: !_allDates,
               leading: compact ? _statusDropdown(context) : null,
             ),
             quickActions: showSideBySide
@@ -601,6 +663,7 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
               Expanded(
                 child: _queuePanel(
                   orders: filteredOrders,
+                  serverTotal: ordersTotal,
                   loading: loading,
                   error: error,
                   useCards: compact,
@@ -645,6 +708,7 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
                     height: compact ? 480 : 520,
                     child: _queuePanel(
                       orders: filteredOrders,
+                      serverTotal: ordersTotal,
                       loading: loading,
                       error: error,
                       useCards: compact,

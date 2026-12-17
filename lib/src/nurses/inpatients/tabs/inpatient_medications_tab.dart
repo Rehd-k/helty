@@ -48,6 +48,7 @@ class _InpatientMedicationsScreenState
   List<MedicationAdministrationModel> _administrations = [];
   Map<String, MedicationDoseScheduleModel> _schedulesByOrderId = {};
   bool _loadingMar = true;
+  bool _cancellingRequest = false;
 
   /// Drug group keys the user has collapsed in MAR history (default: expanded).
   final Set<String> _collapsedHistoryDrugKeys = {};
@@ -843,7 +844,7 @@ class _InpatientMedicationsScreenState
     String requestId,
     String nurseId,
   ) async {
-    if (nurseId.isEmpty) return;
+    if (nurseId.isEmpty || _cancellingRequest) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -865,6 +866,7 @@ class _InpatientMedicationsScreenState
     );
     if (confirmed != true || !context.mounted) return;
 
+    setState(() => _cancellingRequest = true);
     try {
       await _medicationRequestService.cancel(
         id: requestId,
@@ -880,6 +882,8 @@ class _InpatientMedicationsScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
+    } finally {
+      if (mounted) setState(() => _cancellingRequest = false);
     }
   }
 

@@ -162,8 +162,8 @@ class _InpatientProceduresScreenState
     }
 
     final scope = InpatientViewScope.of(context);
-    final canRecord =
-        scope?.isAdmissionActive == true && scope?.isNurse == true;
+    final canRecord = scope?.isAdmissionActive == true &&
+        (scope?.isNurse == true || scope?.isDoctor == true);
     final now = DateTime.now();
     final today = _records.where((r) {
       final t = r.recordedAt ?? r.createdAt;

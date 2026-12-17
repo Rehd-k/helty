@@ -17,6 +17,7 @@ import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/src/services/medication_order_service.dart';
 import 'package:helty/src/services/medication_request_service.dart';
 import 'package:helty/src/shared/department_colors.dart';
+import 'package:helty/src/widgets/all_dates_checkbox.dart';
 import 'package:helty/src/widgets/helty_slide_panel.dart';
 import 'package:helty/src/widgets/helty_surface.dart';
 
@@ -221,11 +222,13 @@ class _MedicationRequestsScreenState
   bool _loading = true;
   bool _loadingMore = false;
   bool _billing = false;
+  bool _deletingRequest = false;
   String? _error;
   int _total = 0;
   int _skip = 0;
   DateTime _from = _startOfDay(DateTime.now());
   DateTime _to = _endOfDay(DateTime.now());
+  bool _allDates = false;
   _RequestListMode _listMode = _RequestListMode.time;
 
   @override
@@ -292,8 +295,8 @@ class _MedicationRequestsScreenState
       final patientQuery = _patientFilterCtrl.text.trim();
       final page = await _service.listPharmacyQueue(
         patientId: patientQuery.isEmpty ? null : patientQuery,
-        fromDate: _from,
-        toDate: _to,
+        fromDate: _allDates ? null : _from,
+        toDate: _allDates ? null : _to,
         skip: reset ? 0 : _skip,
         take: _pageSize,
       );
@@ -368,6 +371,7 @@ class _MedicationRequestsScreenState
   }
 
   Future<void> _deleteRequest(MedicationRequestModel request) async {
+    if (_deletingRequest) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -396,6 +400,7 @@ class _MedicationRequestsScreenState
       return;
     }
 
+    setState(() => _deletingRequest = true);
     try {
       await _service.cancel(id: request.id, cancelledByStaffId: staffId);
       if (!mounted) return;
@@ -410,6 +415,8 @@ class _MedicationRequestsScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
+    } finally {
+      if (mounted) setState(() => _deletingRequest = false);
     }
   }
 
@@ -554,6 +561,11 @@ class _MedicationRequestsScreenState
     await _load(reset: true);
   }
 
+  void _setAllDates(bool value) {
+    setState(() => _allDates = value);
+    _load(reset: true);
+  }
+
   void _applyQuickRange(_QuickRange quickRange) {
     final now = DateTime.now();
     setState(() {
@@ -661,7 +673,7 @@ class _MedicationRequestsScreenState
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
-                    onPressed: _loading || _billing
+                    onPressed: _loading || _billing || _allDates
                         ? null
                         : () async {
                             await _pickDateRange(ctx);
@@ -761,7 +773,7 @@ class _MedicationRequestsScreenState
                             ),
                             const SizedBox(height: 8),
                             OutlinedButton.icon(
-                              onPressed: _loading || _billing
+                              onPressed: _loading || _billing || _allDates
                                   ? null
                                   : () async {
                                       await _pickDateRange(ctx);
@@ -815,7 +827,7 @@ class _MedicationRequestsScreenState
   ) {
     return ActionChip(
       label: Text(label),
-      onPressed: _loading || _billing
+      onPressed: _loading || _billing || _allDates
           ? null
           : () {
               _applyQuickRange(range);
@@ -1115,6 +1127,8 @@ class _MedicationRequestsScreenState
             onSearch: () => _load(reset: true),
             onModeChanged: _setListMode,
             onOpenFilters: () => _openFilters(compact: compact),
+            allDates: _allDates,
+            onAllDatesChanged: _loading || _billing ? null : _setAllDates,
           );
 
           final mainColumn = Column(
@@ -1458,6 +1472,8 @@ class _FilterBar extends StatelessWidget {
     required this.onSearch,
     required this.onModeChanged,
     required this.onOpenFilters,
+    required this.allDates,
+    required this.onAllDatesChanged,
   });
 
   final TextEditingController controller;
@@ -1467,6 +1483,8 @@ class _FilterBar extends StatelessWidget {
   final VoidCallback onSearch;
   final ValueChanged<_RequestListMode> onModeChanged;
   final VoidCallback onOpenFilters;
+  final bool allDates;
+  final ValueChanged<bool>? onAllDatesChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -1508,29 +1526,42 @@ class _FilterBar extends StatelessWidget {
       ),
     );
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(flex: 3, child: search),
-        if (!compact) ...[
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 2,
-            child: _GroupDropdown(mode: mode, onChanged: onModeChanged),
-          ),
-        ],
-        const SizedBox(width: 8),
-        IconButton(
-          tooltip: 'Filters',
-          onPressed: busy ? null : onOpenFilters,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-          icon: const HeltySolidIcon(
-            icon: Icons.tune,
-            color: _Accent.purple,
-            size: 32,
-            iconSize: 16,
-            radius: 8,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(flex: 3, child: search),
+            if (!compact) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: _GroupDropdown(mode: mode, onChanged: onModeChanged),
+              ),
+            ],
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Filters',
+              onPressed: busy ? null : onOpenFilters,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              icon: const HeltySolidIcon(
+                icon: Icons.tune,
+                color: _Accent.purple,
+                size: 32,
+                iconSize: 16,
+                radius: 8,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AllDatesCheckbox(
+            value: allDates,
+            onChanged: onAllDatesChanged,
           ),
         ),
       ],

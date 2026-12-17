@@ -2,7 +2,10 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
+import 'package:helty/src/core/errors/user_facing_error.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/request_debouncer.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/core/widgets/patient_avatar.dart';
 import 'package:helty/src/doctor/widgets/start_encounter_dialog.dart';
 import 'package:helty/src/helper/date.formatter.dart';
@@ -31,6 +34,8 @@ class _DoctorWaitingPatientsScreenState
   final _encounterService = EncounterService();
   final _categoryService = ServiceCategoryService();
   final _searchCtrl = TextEditingController();
+  final RequestDebouncer _searchDebouncer = RequestDebouncer();
+  bool _searchPending = false;
 
   List<ServiceCategory> _categories = [];
   List<InvoiceByServiceCategoryRow> _patients = [];
@@ -45,18 +50,12 @@ class _DoctorWaitingPatientsScreenState
   @override
   void initState() {
     super.initState();
-    _searchCtrl.addListener(() {
-      final q = _searchCtrl.text.trim();
-      if (q != _searchQuery) {
-        _searchQuery = q;
-        _loadPatients();
-      }
-    });
     _loadCategories();
   }
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -87,6 +86,40 @@ class _DoctorWaitingPatientsScreenState
   Future<void> _onCategoryChanged(ServiceCategory? category) async {
     setState(() => _selectedCategory = category);
     await _loadPatients();
+  }
+
+  void _onSearchChanged(String _) {
+    setState(() => _searchPending = true);
+    _searchDebouncer.schedule(() {
+      if (!mounted) return;
+      final q = _searchCtrl.text.trim();
+      setState(() {
+        _searchPending = false;
+        _searchQuery = q;
+      });
+      _loadPatients();
+    });
+  }
+
+  void _onSearchSubmitted(String _) {
+    _searchDebouncer.flush(() {
+      if (!mounted) return;
+      setState(() {
+        _searchPending = false;
+        _searchQuery = _searchCtrl.text.trim();
+      });
+      _loadPatients();
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebouncer.cancel();
+    _searchCtrl.clear();
+    setState(() {
+      _searchPending = false;
+      _searchQuery = '';
+    });
+    _loadPatients();
   }
 
   Future<void> _loadPatients() async {
@@ -127,7 +160,11 @@ class _DoctorWaitingPatientsScreenState
         _loading = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to load waiting patients: $e')),
+        SnackBar(
+          content: Text(
+            'Failed to load waiting patients: ${userFacingErrorMessage(e)}',
+          ),
+        ),
       );
     }
   }
@@ -293,9 +330,17 @@ class _DoctorWaitingPatientsScreenState
             const SizedBox(height: 24),
             TextField(
               controller: _searchCtrl,
+              onChanged: _onSearchChanged,
+              onSubmitted: _onSearchSubmitted,
+              textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: 'Search by patient name or bill number…',
                 prefixIcon: const Icon(Icons.search),
+                suffixIcon: SearchFieldBusySuffix(
+                  busy: _searchPending || _loading,
+                  hasText: _searchCtrl.text.isNotEmpty,
+                  onClear: _clearSearch,
+                ),
                 filled: true,
                 fillColor: colorScheme.surfaceContainerHighest.withValues(
                   alpha: 0.4,

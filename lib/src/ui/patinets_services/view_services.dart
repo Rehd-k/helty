@@ -68,7 +68,7 @@ class ViewServiceScreenState extends ConsumerState<ViewServiceScreen> {
                   String category,
                   DateTime? from,
                   DateTime? to,
-                ) {},
+                ) async {},
             doRefresh: () {},
             dateFilter: false,
           ),

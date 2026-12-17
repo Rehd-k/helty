@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_router.gr.dart';
+import 'package:helty/src/core/errors/user_facing_error.dart';
 import 'package:helty/src/core/responsive.dart';
 import 'package:helty/src/core/utils/patient_display_name.dart';
+import 'package:helty/src/core/utils/request_debouncer.dart';
 import '../helper/date.formatter.dart';
 import '../models/super_admin_department_preview.dart';
 import '../providers/auth_provider.dart';
@@ -39,27 +41,34 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
   bool _initialLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
+  bool _deletingPatient = false;
   int _skip = 0;
+  final SearchRequestGate _loadGate = SearchRequestGate();
 
   @override
   void initState() {
     super.initState();
-    _refreshPatients();
+    // First load comes from [PatientsFilterWidget] post-frame notify.
   }
 
   Future<void> _refreshPatients() async {
+    if (_initialLoading && _patients.isEmpty && _skip == 0) {
+      // Allow the first load; later overlapping refreshes still bump generation.
+    }
+    final generation = _loadGate.next();
     setState(() {
       _skip = 0;
       _patients.clear();
       _hasMore = true;
       _initialLoading = true;
     });
-    await _loadPatientsPage(reset: true);
+    await _loadPatientsPage(reset: true, generation: generation);
   }
 
-  Future<void> _loadPatientsPage({bool reset = false}) async {
+  Future<void> _loadPatientsPage({bool reset = false, int? generation}) async {
     if (!reset && (_isLoadingMore || !_hasMore)) return;
     if (!mounted) return;
+    final gen = generation ?? _loadGate.generation;
     setState(() {
       if (!reset) _isLoadingMore = true;
     });
@@ -75,35 +84,39 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
         isAscending: _isAscending,
         listStatusFilter: PatientListStatusFilter.none,
       );
-      if (_error != null && mounted) {
+      if (!mounted || !_loadGate.isCurrent(gen)) return;
+      if (_error != null) {
         setState(() => _error = null);
       }
-      if (!mounted) return;
       setState(() {
         _patients.addAll(items);
         _skip += items.length;
         _hasMore = items.length == _take;
       });
     } catch (e) {
-      if (mounted) {
-        setState(() => _error = e.toString());
+      if (mounted && _loadGate.isCurrent(gen)) {
+        final message = userFacingErrorMessage(e);
+        setState(() => _error = message);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to load patients: $e'),
+            content: Text('Failed to load patients: $message'),
             action: SnackBarAction(
               label: 'Retry',
               onPressed: () {
                 setState(() => _error = null);
+                _refreshPatients();
               },
             ),
           ),
         );
       }
     } finally {
-      setState(() {
-        _initialLoading = false;
-        _isLoadingMore = false;
-      });
+      if (mounted && _loadGate.isCurrent(gen)) {
+        setState(() {
+          _initialLoading = false;
+          _isLoadingMore = false;
+        });
+      }
     }
   }
 
@@ -170,7 +183,9 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    if (_deletingPatient) return;
 
+    setState(() => _deletingPatient = true);
     try {
       await _patientService.deletePatient(id);
       if (!mounted) return;
@@ -188,6 +203,8 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to delete patient: $e')),
       );
+    } finally {
+      if (mounted) setState(() => _deletingPatient = false);
     }
   }
 
@@ -491,7 +508,7 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton.small(
         tooltip: 'Refresh list',
-        onPressed: _refreshPatients,
+        onPressed: _initialLoading ? null : _refreshPatients,
         child: const Icon(Icons.refresh),
       ),
       body: ResponsiveBody(
@@ -513,9 +530,12 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
                   child: const Text('Dismiss'),
                 ),
                 TextButton(
-                  onPressed: () {
-                    setState(() => _error = null);
-                  },
+                  onPressed: _initialLoading
+                      ? null
+                      : () {
+                          setState(() => _error = null);
+                          _refreshPatients();
+                        },
                   child: const Text('Retry'),
                 ),
               ],
@@ -536,7 +556,7 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
                     String category,
                     DateTime? from,
                     DateTime? to,
-                  ) {
+                  ) async {
                     setState(() {
                       _error = null;
                       _query = query;
@@ -544,9 +564,10 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
                       _fromDate = from;
                       _toDate = to;
                     });
-                    _refreshPatients();
+                    await _refreshPatients();
                   },
               doRefresh: () {
+                if (_initialLoading) return;
                 _refreshPatients();
               },
               dateFilter: false,

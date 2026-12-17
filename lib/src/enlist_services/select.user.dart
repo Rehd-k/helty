@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:helty/src/app/product_definition.dart';
 import 'package:helty/src/app/product_environment.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/request_debouncer.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/helper/theme.dart';
 import 'package:helty/src/services/api_service.dart';
 import 'package:helty/src/shared/department_colors.dart';
@@ -16,7 +20,7 @@ import '../widgets/patients.tiles.dart';
 
 class SelectUser extends StatefulWidget {
   final List<Patient> patients;
-  final ValueChanged<String> onSearch;
+  final FutureOr<void> Function(String query) onSearch;
   final ValueChanged<Patient> onPatientSelected;
   final ValueChanged<Map<String, dynamic>>? selectNoIdUser;
   final String serviceName;
@@ -36,7 +40,10 @@ class SelectUser extends StatefulWidget {
 
 class _SelectUserState extends State<SelectUser> {
   final TextEditingController _searchCtrl = TextEditingController();
+  final RequestDebouncer _searchDebouncer = RequestDebouncer();
   final ApiService apiService = ApiService();
+  bool _searchPending = false;
+  bool _searchLoading = false;
 
   final TextEditingController firstName = TextEditingController();
   final TextEditingController surname = TextEditingController();
@@ -155,7 +162,49 @@ class _SelectUserState extends State<SelectUser> {
   }
 
   @override
+  Future<void> _runSearch(String query) async {
+    setState(() {
+      _searchPending = false;
+      _searchLoading = true;
+    });
+    try {
+      await widget.onSearch(query);
+    } finally {
+      if (mounted) setState(() => _searchLoading = false);
+    }
+  }
+
+  void _onSearchChanged(String val) {
+    setState(() {
+      _isSearching = val.isNotEmpty;
+      _searchPending = true;
+    });
+    _searchDebouncer.schedule(() {
+      if (!mounted) return;
+      _runSearch(val);
+    });
+  }
+
+  void _submitSearch(String val) {
+    _searchDebouncer.flush(() {
+      if (!mounted) return;
+      _runSearch(val);
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebouncer.cancel();
+    _searchCtrl.clear();
+    setState(() {
+      _isSearching = false;
+      _searchPending = false;
+    });
+    _runSearch('');
+  }
+
+  @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchCtrl.dispose();
     firstName.dispose();
     surname.dispose();
@@ -265,19 +314,21 @@ class _SelectUserState extends State<SelectUser> {
           const SizedBox(height: 16),
           TextField(
             controller: _searchCtrl,
-            onChanged: (val) {
-              setState(() {
-                _isSearching = val.isNotEmpty;
-              });
-              widget.onSearch(val);
-            },
+            onChanged: _onSearchChanged,
+            onSubmitted: _submitSearch,
+            textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: "Name, ID, or Phone number...",
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.fingerprint),
-                onPressed: () {},
-                tooltip: "Scan Fingerprint",
+              suffixIcon: SearchFieldBusySuffix(
+                busy: _searchPending || _searchLoading,
+                hasText: _searchCtrl.text.isNotEmpty,
+                onClear: _clearSearch,
+                idle: IconButton(
+                  icon: const Icon(Icons.fingerprint),
+                  onPressed: () {},
+                  tooltip: "Scan Fingerprint",
+                ),
               ),
               filled: true,
               fillColor: cs.surfaceContainerHighest.withValues(alpha: 0.35),

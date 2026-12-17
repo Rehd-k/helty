@@ -34,6 +34,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
 
   bool _loading = true;
   bool _refreshing = false;
+  bool _deletingConfig = false;
   String? _loadError;
   List<LabCategory> _categories = const [];
   List<LabTest> _tests = const [];
@@ -515,6 +516,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
   }
 
   Future<void> _deleteCategory(LabCategory category) async {
+    if (_deletingConfig) return;
     final confirmed = await confirmLabConfigDelete(
       context: context,
       title: 'Delete category',
@@ -522,6 +524,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
           'Delete "${category.name}"? Tests in this category may be affected.',
     );
     if (!confirmed || !mounted) return;
+    setState(() => _deletingConfig = true);
     try {
       await _api.deleteCategory(category.id);
       if (_selectedCategoryId == category.id) {
@@ -534,6 +537,8 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
       await _afterCatalogChange();
     } catch (error) {
       _snack(error);
+    } finally {
+      if (mounted) setState(() => _deletingConfig = false);
     }
   }
 
@@ -571,6 +576,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
   }
 
   Future<void> _deleteTest(LabTest test) async {
+    if (_deletingConfig) return;
     final confirmed = await confirmLabConfigDelete(
       context: context,
       title: 'Delete test',
@@ -578,6 +584,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
           'Delete "${test.name}"? Its versions, result fields, and related order lines will be removed.',
     );
     if (!confirmed || !mounted) return;
+    setState(() => _deletingConfig = true);
     try {
       await _api.deleteTest(test.id);
       _versionsByTest.remove(test.id);
@@ -591,6 +598,8 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
       await _afterCatalogChange();
     } catch (error) {
       _snack(error);
+    } finally {
+      if (mounted) setState(() => _deletingConfig = false);
     }
   }
 
@@ -692,6 +701,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
   }
 
   Future<void> _deleteField(LabTestField field) async {
+    if (_deletingConfig) return;
     final versionId = _selectedVersionId;
     if (versionId == null) return;
     final confirmed = await confirmLabConfigDelete(
@@ -700,6 +710,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
       message: 'Remove "${field.label}" from this version?',
     );
     if (!confirmed || !mounted) return;
+    setState(() => _deletingConfig = true);
     try {
       await _api.deleteTestField(field.id);
       _invalidateShared();
@@ -711,6 +722,8 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
       }
     } catch (error) {
       _snack(error);
+    } finally {
+      if (mounted) setState(() => _deletingConfig = false);
     }
   }
 
@@ -771,6 +784,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
   }
 
   Future<void> _deleteAntibiotic(String id) async {
+    if (_deletingConfig) return;
     final existing = _antibiotics.where((item) => item.id == id).firstOrNull;
     if (existing == null) return;
     final confirmed = await confirmLabConfigDelete(
@@ -780,11 +794,14 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
           'Delete "${existing.name}"? If it is used on AST reports, deactivate it instead.',
     );
     if (!confirmed || !mounted) return;
+    setState(() => _deletingConfig = true);
     try {
       await _api.deleteAntibiotic(id);
       await _afterCatalogChange();
     } catch (error) {
       _snack(error);
+    } finally {
+      if (mounted) setState(() => _deletingConfig = false);
     }
   }
 
@@ -817,6 +834,7 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
   }
 
   Future<void> _deleteAstOption(String id) async {
+    if (_deletingConfig) return;
     final existing = _astOptions.where((item) => item.id == id).firstOrNull;
     if (existing == null) return;
     final confirmed = await confirmLabConfigDelete(
@@ -826,11 +844,14 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
           'Delete "${existing.label}"? If it is used on AST reports, deactivate it instead.',
     );
     if (!confirmed || !mounted) return;
+    setState(() => _deletingConfig = true);
     try {
       await _api.deleteAstResultOption(id);
       await _afterCatalogChange();
     } catch (error) {
       _snack(error);
+    } finally {
+      if (mounted) setState(() => _deletingConfig = false);
     }
   }
 
@@ -1118,7 +1139,10 @@ class _LabConfigScreenState extends ConsumerState<LabConfigScreen> {
             children: [
               Text(_loadError!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
-              FilledButton(onPressed: _reload, child: const Text('Retry')),
+              FilledButton(
+                onPressed: _loading ? null : _reload,
+                child: const Text('Retry'),
+              ),
             ],
           ),
         ),

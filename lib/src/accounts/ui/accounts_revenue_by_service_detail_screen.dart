@@ -13,6 +13,7 @@ import 'package:helty/src/accounts/widgets/accounts_access_denied.dart';
 import 'package:helty/src/accounts/widgets/accounts_async_scaffold.dart';
 import 'package:helty/src/accounts/widgets/accounts_data_table_box.dart';
 import 'package:helty/src/accounts/widgets/accounts_money_format.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/providers/auth_provider.dart';
 
@@ -113,11 +114,15 @@ class _AccountsRevenueByServiceDetailScreenState
         padding: const EdgeInsets.only(bottom: 16),
         child: TextField(
           controller: _searchCtrl,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Search patient, ID, phone, or invoice…',
-            prefixIcon: Icon(Icons.search),
-            border: OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.search),
+            border: const OutlineInputBorder(),
             isDense: true,
+            suffixIcon: SearchFieldBusySuffix(
+              busy: _debounce?.isActive ?? false,
+              hasText: _searchCtrl.text.isNotEmpty,
+            ),
           ),
         ),
       ),

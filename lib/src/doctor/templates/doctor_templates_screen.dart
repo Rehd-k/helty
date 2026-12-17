@@ -20,6 +20,8 @@ class _DoctorTemplatesScreenState extends State<DoctorTemplatesScreen> {
 
   List<EncounterTemplateModel> _templates = [];
   bool _loading = true;
+  bool _savingTemplate = false;
+  bool _deletingTemplate = false;
   String? _error;
   String? _typeFilter;
 
@@ -51,11 +53,13 @@ class _DoctorTemplatesScreenState extends State<DoctorTemplatesScreen> {
   }
 
   Future<void> _create() async {
+    if (_savingTemplate) return;
     final model = await EncounterTemplateFormDialog.show(
       context,
       existingNames: _templates.map((t) => t.name).toList(),
     );
     if (model == null || !mounted) return;
+    setState(() => _savingTemplate = true);
     try {
       await _service.create(model.toCreateJson());
       if (!mounted) return;
@@ -68,16 +72,20 @@ class _DoctorTemplatesScreenState extends State<DoctorTemplatesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
       );
+    } finally {
+      if (mounted) setState(() => _savingTemplate = false);
     }
   }
 
   Future<void> _edit(EncounterTemplateModel template) async {
+    if (_savingTemplate) return;
     final model = await EncounterTemplateFormDialog.show(
       context,
       initial: template,
       existingNames: _templates.map((t) => t.name).toList(),
     );
     if (model == null || !mounted) return;
+    setState(() => _savingTemplate = true);
     try {
       await _service.update(template.id, model.toPatchJson());
       if (!mounted) return;
@@ -90,10 +98,13 @@ class _DoctorTemplatesScreenState extends State<DoctorTemplatesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
       );
+    } finally {
+      if (mounted) setState(() => _savingTemplate = false);
     }
   }
 
   Future<void> _delete(EncounterTemplateModel template) async {
+    if (_deletingTemplate) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -112,6 +123,7 @@ class _DoctorTemplatesScreenState extends State<DoctorTemplatesScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    setState(() => _deletingTemplate = true);
     try {
       await _service.delete(template.id);
       if (!mounted) return;
@@ -124,6 +136,8 @@ class _DoctorTemplatesScreenState extends State<DoctorTemplatesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
       );
+    } finally {
+      if (mounted) setState(() => _deletingTemplate = false);
     }
   }
 
@@ -134,7 +148,7 @@ class _DoctorTemplatesScreenState extends State<DoctorTemplatesScreen> {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _create,
+        onPressed: _savingTemplate ? null : _create,
         icon: const Icon(Icons.add),
         label: const Text('New template'),
       ),
@@ -211,7 +225,7 @@ class _DoctorTemplatesScreenState extends State<DoctorTemplatesScreen> {
                       Text(_error!, textAlign: TextAlign.center),
                       const SizedBox(height: 16),
                       FilledButton(
-                        onPressed: _load,
+                        onPressed: _loading ? null : _load,
                         child: const Text('Retry'),
                       ),
                     ],
@@ -318,6 +332,7 @@ class _DoctorTemplatesScreenState extends State<DoctorTemplatesScreen> {
                           ],
                         ),
                         trailing: PopupMenuButton<String>(
+                          enabled: !_savingTemplate && !_deletingTemplate,
                           onSelected: (action) {
                             if (action == 'edit') {
                               _edit(t);
@@ -333,7 +348,9 @@ class _DoctorTemplatesScreenState extends State<DoctorTemplatesScreen> {
                             ),
                           ],
                         ),
-                        onTap: () => _edit(t),
+                        onTap: (_savingTemplate || _deletingTemplate)
+                            ? null
+                            : () => _edit(t),
                       ),
                     );
                   },

@@ -110,6 +110,7 @@ class _RadiologyRequestDetailScreenState
         (file.path == null || file.path!.isEmpty)) {
       return;
     }
+    if (_itemActionId != null) return;
     setState(() => _itemActionId = itemId);
     try {
       final uploaded = await service.uploadImage(
@@ -294,6 +295,7 @@ class _RadiologyRequestDetailScreenState
     String itemId,
     Future<void> Function() action,
   ) async {
+    if (_itemActionId != null) return;
     setState(() => _itemActionId = itemId);
     try {
       await action();
@@ -556,7 +558,9 @@ class _RadiologyRequestDetailScreenState
                             label: const Text('Upload image/file'),
                           ),
                           OutlinedButton.icon(
-                            onPressed: () => _saveReport(item),
+                            onPressed: _itemActionId != null
+                                ? null
+                                : () => _saveReport(item),
                             icon: const Icon(Icons.description_outlined),
                             label: Text(
                               item.report == null

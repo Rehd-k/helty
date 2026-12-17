@@ -13,6 +13,7 @@ import 'package:helty/src/radiology/services/radiology_service.dart';
 import 'package:helty/src/radiology/ui/radiology_ui_helpers.dart';
 import 'package:helty/src/shared/department_colors.dart';
 import 'package:helty/src/shared/module_surface_styles.dart';
+import 'package:helty/src/widgets/all_dates_checkbox.dart';
 
 @RoutePage()
 class RadiologyWorklistScreen extends ConsumerStatefulWidget {
@@ -36,19 +37,11 @@ class _RadiologyWorklistScreenState
   int _skip = 0;
   final _patientSearchCtrl = TextEditingController();
   String _searchQuery = '';
+  bool _allDates = false;
 
   RadiologyService get _service => ref.read(radiologyServiceProvider);
 
-  List<RadiologyOrder> get _filteredOrders {
-    final query = _searchQuery.trim().toLowerCase();
-    if (query.isEmpty) return _orders;
-    return _orders.where((order) {
-      final name = (order.patient?.displayName ?? '').toLowerCase();
-      final hospitalNo =
-          (order.patient?.patientId ?? order.patientId).toLowerCase();
-      return name.contains(query) || hospitalNo.contains(query);
-    }).toList();
-  }
+  List<RadiologyOrder> get _filteredOrders => _orders;
 
   @override
   void dispose() {
@@ -73,8 +66,9 @@ class _RadiologyWorklistScreenState
     try {
       final res = await _service.listOrders(
         status: _filterStatus,
-        fromDate: _fromDate == null ? null : _asIsoDate(_fromDate!),
-        toDate: _toDate == null ? null : _asIsoDate(_toDate!),
+        search: _searchQuery.trim().isEmpty ? null : _searchQuery.trim(),
+        fromDate: _allDates || _fromDate == null ? null : _asIsoDate(_fromDate!),
+        toDate: _allDates || _toDate == null ? null : _asIsoDate(_toDate!),
         skip: _skip,
         take: _take,
       );
@@ -159,7 +153,19 @@ class _RadiologyWorklistScreenState
   }
 
   void _applySearch() {
-    setState(() => _searchQuery = _patientSearchCtrl.text.trim());
+    setState(() {
+      _searchQuery = _patientSearchCtrl.text.trim();
+      _skip = 0;
+    });
+    _load();
+  }
+
+  void _setAllDates(bool value) {
+    setState(() {
+      _allDates = value;
+      _skip = 0;
+    });
+    _load();
   }
 
   @override
@@ -282,7 +288,7 @@ class _RadiologyWorklistScreenState
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: () => _pickDate(isFrom: true),
+                      onPressed: _allDates ? null : () => _pickDate(isFrom: true),
                       icon: const Icon(Icons.calendar_month_outlined),
                       label: Text(
                         _fromDate == null
@@ -291,7 +297,7 @@ class _RadiologyWorklistScreenState
                       ),
                     ),
                     OutlinedButton.icon(
-                      onPressed: () => _pickDate(isFrom: false),
+                      onPressed: _allDates ? null : () => _pickDate(isFrom: false),
                       icon: const Icon(Icons.event_outlined),
                       label: Text(
                         _toDate == null
@@ -300,8 +306,12 @@ class _RadiologyWorklistScreenState
                       ),
                     ),
                     FilledButton.tonal(
-                      onPressed: _loading ? null : _applyDateFilter,
+                      onPressed: _loading || _allDates ? null : _applyDateFilter,
                       child: const Text('Apply dates'),
+                    ),
+                    AllDatesCheckbox(
+                      value: _allDates,
+                      onChanged: _loading ? null : _setAllDates,
                     ),
                     TextButton(
                       onPressed: _loading ? null : _clearFilters,
@@ -318,9 +328,7 @@ class _RadiologyWorklistScreenState
             child: Row(
               children: [
                 Text(
-                  _searchQuery.isEmpty
-                      ? '$_total request(s)'
-                      : '${_filteredOrders.length} of $_total request(s)',
+                  '$_total request(s)',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),

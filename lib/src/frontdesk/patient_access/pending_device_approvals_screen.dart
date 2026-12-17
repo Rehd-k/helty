@@ -10,6 +10,7 @@ import 'package:helty/src/frontdesk/patient_access/patient_access_providers.dart
 import 'package:helty/src/frontdesk/patient_access_permissions.dart';
 import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/src/helper/date.formatter.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/widgets/empty.widget.dart';
 
 @RoutePage()
@@ -117,6 +118,7 @@ class _PendingDeviceApprovalsScreenState
   }
 
   Future<void> _approve(PatientDeviceRow row) async {
+    if (_actionId != null) return;
     setState(() => _actionId = row.id);
     try {
       await ref.read(patientAccessServiceProvider).approveDevice(row.id);
@@ -162,6 +164,7 @@ class _PendingDeviceApprovalsScreenState
       ),
     );
     if (confirmed != true) return;
+    if (_actionId != null) return;
 
     setState(() => _actionId = row.id);
     try {
@@ -230,11 +233,15 @@ class _PendingDeviceApprovalsScreenState
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: TextField(
               controller: _searchCtrl,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Search',
                 hintText: 'Patient hospital ID or name',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.search),
+                border: const OutlineInputBorder(),
+                suffixIcon: SearchFieldBusySuffix(
+                  busy: (_debounce?.isActive ?? false) || _loading,
+                  hasText: _searchCtrl.text.isNotEmpty,
+                ),
               ),
               onChanged: _onSearchChanged,
             ),
@@ -265,7 +272,9 @@ class _PendingDeviceApprovalsScreenState
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : RefreshIndicator(
-                    onRefresh: () => _load(reset: true),
+                    onRefresh: _loading
+                        ? () async {}
+                        : () => _load(reset: true),
                     child: _items.isEmpty
                         ? ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
@@ -344,14 +353,18 @@ class _PendingDeviceApprovalsScreenState
                                                 icon: const Icon(
                                                   Icons.check_circle_outline,
                                                 ),
-                                                onPressed: () => _approve(row),
+                                                onPressed: busy
+                                                    ? null
+                                                    : () => _approve(row),
                                               ),
                                             IconButton(
                                               tooltip: 'Revoke',
                                               icon: const Icon(
                                                 Icons.phonelink_erase_outlined,
                                               ),
-                                              onPressed: () => _revoke(row),
+                                              onPressed: busy
+                                                  ? null
+                                                  : () => _revoke(row),
                                             ),
                                           ],
                                         ),

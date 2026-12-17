@@ -72,6 +72,7 @@ class RadiologyService {
     String? encounterId,
     String? fromDate,
     String? toDate,
+    String? search,
     RadiologyPriority? priority,
     int skip = 0,
     int take = 20,
@@ -84,6 +85,7 @@ class RadiologyService {
           if (patientId != null && patientId.isNotEmpty) 'patientId': patientId,
           if (encounterId != null && encounterId.isNotEmpty)
             'encounterId': encounterId,
+          if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
           'fromDate': ?fromDate,
           'toDate': ?toDate,
           if (priority != null) 'priority': priority.apiValue,

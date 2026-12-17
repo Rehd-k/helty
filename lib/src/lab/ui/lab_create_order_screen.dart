@@ -1,6 +1,8 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/utils/request_debouncer.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
@@ -1298,7 +1300,7 @@ class _SectionCard extends StatelessWidget {
   }
 }
 
-class _SearchField<T> extends StatelessWidget {
+class _SearchField<T> extends StatefulWidget {
   const _SearchField({
     required this.hint,
     required this.onSearch,
@@ -1316,29 +1318,58 @@ class _SearchField<T> extends StatelessWidget {
   final void Function(T) onSelect;
 
   @override
+  State<_SearchField<T>> createState() => _SearchFieldState<T>();
+}
+
+class _SearchFieldState<T> extends State<_SearchField<T>> {
+  final RequestDebouncer _debouncer = RequestDebouncer();
+  final TextEditingController _controller = TextEditingController();
+  bool _pending = false;
+
+  @override
+  void dispose() {
+    _debouncer.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _run(String value) {
+    setState(() => _pending = false);
+    widget.onSearch(value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextField(
+          controller: _controller,
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: widget.hint,
             prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: searching
-                ? const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                : null,
+            suffixIcon: SearchFieldBusySuffix(
+              busy: _pending || widget.searching,
+              hasText: _controller.text.isNotEmpty,
+              onClear: () {
+                _debouncer.cancel();
+                _controller.clear();
+                _run('');
+              },
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          onChanged: (v) => onSearch(v),
+          onChanged: (v) {
+            setState(() => _pending = true);
+            _debouncer.schedule(() {
+              if (!mounted) return;
+              _run(v);
+            });
+          },
+          onSubmitted: (v) => _debouncer.flush(() => _run(v)),
+          textInputAction: TextInputAction.search,
         ),
-        if (suggestions.isNotEmpty) ...[
+        if (widget.suggestions.isNotEmpty) ...[
           const SizedBox(height: 8),
           Container(
             constraints: const BoxConstraints(maxHeight: 200),
@@ -1350,12 +1381,12 @@ class _SearchField<T> extends StatelessWidget {
             ),
             child: ListView.builder(
               shrinkWrap: true,
-              itemCount: suggestions.length,
+              itemCount: widget.suggestions.length,
               itemBuilder: (context, i) {
-                final s = suggestions[i];
+                final s = widget.suggestions[i];
                 return ListTile(
-                  title: Text(suggestionTitle(s)),
-                  onTap: () => onSelect(s),
+                  title: Text(widget.suggestionTitle(s)),
+                  onTap: () => widget.onSelect(s),
                 );
               },
             ),

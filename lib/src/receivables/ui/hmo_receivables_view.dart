@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/auth/billing_permissions.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/doctor/walk_in/walk_in_queue_metrics.dart';
 import 'package:helty/src/helper/app_timezone.dart';
 import 'package:helty/src/helper/date.formatter.dart';
@@ -453,6 +454,11 @@ class _HmoReceivablesViewState extends ConsumerState<HmoReceivablesView> {
         hint: 'Patient, invoice, or HMO',
         icon: Icons.search,
         iconColor: _iconIndigo,
+      ).copyWith(
+        suffixIcon: SearchFieldBusySuffix(
+          busy: (_searchDebounce?.isActive ?? false) || _loading,
+          hasText: _searchCtrl.text.isNotEmpty,
+        ),
       ),
     );
   }

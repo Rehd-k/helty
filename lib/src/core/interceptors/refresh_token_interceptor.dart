@@ -47,6 +47,12 @@ class RefreshTokenInterceptor extends Interceptor {
     final statusCode = response?.statusCode;
     final request = err.requestOptions;
 
+    // 429 is a rate limit, not an expired session. Do not refresh tokens.
+    if (statusCode == 429) {
+      handler.next(err);
+      return;
+    }
+
     if (statusCode == 401 && isPublicAuthFailure(request)) {
       handler.next(err);
       return;

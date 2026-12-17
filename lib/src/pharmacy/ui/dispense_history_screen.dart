@@ -8,9 +8,11 @@ import 'package:helty/src/providers/auth_provider.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/pharmacy/widgets/pharmacy_page_chrome.dart';
 import 'package:helty/src/shared/department_colors.dart';
+import 'package:helty/src/widgets/all_dates_checkbox.dart';
 import 'package:helty/src/widgets/helty_slide_panel.dart';
 import 'package:helty/src/widgets/helty_surface.dart';
 
@@ -57,6 +59,7 @@ class _DispenseHistoryScreenState extends State<DispenseHistoryScreen> {
 
   DateTime _from = _startOfDay(DateTime.now());
   DateTime _to = _endOfDay(DateTime.now());
+  bool _allDates = false;
   String? _selectedDrugId;
   String? _selectedDrugName;
   int _page = 1;
@@ -123,9 +126,9 @@ class _DispenseHistoryScreenState extends State<DispenseHistoryScreen> {
     });
     try {
       final data = await _api.getDispenseHistory(
-        DispenseHistoryQuery(
-          fromDate: _from,
-          toDate: _to,
+          DispenseHistoryQuery(
+          fromDate: _allDates ? null : _from,
+          toDate: _allDates ? null : _to,
           drugId: _selectedDrugId,
           patientQuery: _patientCtrl.text.trim().isEmpty
               ? null
@@ -159,7 +162,8 @@ class _DispenseHistoryScreenState extends State<DispenseHistoryScreen> {
   }
 
   String _dispenseFilterKey() =>
-      '${_from.toUtc().toIso8601String()}|${_to.toUtc().toIso8601String()}|'
+      '${_allDates ? 'all' : _from.toUtc().toIso8601String()}|'
+      '${_allDates ? 'all' : _to.toUtc().toIso8601String()}|'
       '${_selectedDrugId ?? ''}|${_patientCtrl.text.trim()}';
 
   void _resetSummaryAggregates() {
@@ -199,8 +203,8 @@ class _DispenseHistoryScreenState extends State<DispenseHistoryScreen> {
         final skip = all.length;
         final data = await _api.getDispenseHistory(
           DispenseHistoryQuery(
-            fromDate: _from,
-            toDate: _to,
+            fromDate: _allDates ? null : _from,
+            toDate: _allDates ? null : _to,
             drugId: _selectedDrugId,
             patientQuery: _patientCtrl.text.trim().isEmpty
                 ? null
@@ -281,6 +285,15 @@ class _DispenseHistoryScreenState extends State<DispenseHistoryScreen> {
     setState(() {
       _from = _startOfDay(range.start);
       _to = _endOfDay(range.end);
+      _page = 1;
+    });
+    _syncQueryState();
+    _fetchHistory();
+  }
+
+  void _setAllDates(bool value) {
+    setState(() {
+      _allDates = value;
       _page = 1;
     });
     _syncQueryState();
@@ -409,6 +422,9 @@ class _DispenseHistoryScreenState extends State<DispenseHistoryScreen> {
             drugLabel: _selectedDrugName,
             onPickDrug: _pickDrug,
             onOpenFilters: _openFilters,
+            searchBusy: (_debounce?.isActive ?? false) || _loading,
+            allDates: _allDates,
+            onAllDatesChanged: _loading ? null : _setAllDates,
           );
 
           final table = _DispenseTable(
@@ -566,10 +582,12 @@ class _DispenseHistoryScreenState extends State<DispenseHistoryScreen> {
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
-                  onPressed: () async {
-                    await _pickDateRange();
-                    setDialogState(() {});
-                  },
+                  onPressed: _allDates
+                      ? null
+                      : () async {
+                          await _pickDateRange();
+                          setDialogState(() {});
+                        },
                   icon: const Icon(Icons.date_range, size: 18),
                   label: Text(
                     '${DateFormatter.shortDate(_from)} – ${DateFormatter.shortDate(_to)}',
@@ -582,24 +600,30 @@ class _DispenseHistoryScreenState extends State<DispenseHistoryScreen> {
                   children: [
                     ActionChip(
                       label: const Text('Today'),
-                      onPressed: () {
-                        _applyQuickRange(_QuickRange.today);
-                        setDialogState(() {});
-                      },
+                      onPressed: _allDates
+                          ? null
+                          : () {
+                              _applyQuickRange(_QuickRange.today);
+                              setDialogState(() {});
+                            },
                     ),
                     ActionChip(
                       label: const Text('Last 7 days'),
-                      onPressed: () {
-                        _applyQuickRange(_QuickRange.last7);
-                        setDialogState(() {});
-                      },
+                      onPressed: _allDates
+                          ? null
+                          : () {
+                              _applyQuickRange(_QuickRange.last7);
+                              setDialogState(() {});
+                            },
                     ),
                     ActionChip(
                       label: const Text('This month'),
-                      onPressed: () {
-                        _applyQuickRange(_QuickRange.thisMonth);
-                        setDialogState(() {});
-                      },
+                      onPressed: _allDates
+                          ? null
+                          : () {
+                              _applyQuickRange(_QuickRange.thisMonth);
+                              setDialogState(() {});
+                            },
                     ),
                   ],
                 ),
@@ -638,6 +662,9 @@ class _DispenseFilterBar extends StatelessWidget {
     required this.drugLabel,
     required this.onPickDrug,
     required this.onOpenFilters,
+    required this.allDates,
+    required this.onAllDatesChanged,
+    this.searchBusy = false,
   });
 
   final TextEditingController controller;
@@ -645,6 +672,9 @@ class _DispenseFilterBar extends StatelessWidget {
   final String? drugLabel;
   final VoidCallback onPickDrug;
   final VoidCallback onOpenFilters;
+  final bool allDates;
+  final ValueChanged<bool>? onAllDatesChanged;
+  final bool searchBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -657,6 +687,11 @@ class _DispenseFilterBar extends StatelessWidget {
         hint: 'Patient name or hospital number…',
         icon: Icons.search,
         iconColor: PharmacyAccent.indigo,
+      ).copyWith(
+        suffixIcon: SearchFieldBusySuffix(
+          busy: searchBusy,
+          hasText: controller.text.isNotEmpty,
+        ),
       ),
     );
     final drug = OutlinedButton.icon(
@@ -664,15 +699,28 @@ class _DispenseFilterBar extends StatelessWidget {
       icon: const Icon(Icons.medication_outlined, size: 18),
       label: HeltyEllipsisText(text: drugLabel ?? 'All drugs'),
     );
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(flex: 3, child: search),
-        if (!compact) ...[
-          const SizedBox(width: 8),
-          Expanded(flex: 2, child: drug),
-        ],
-        const SizedBox(width: 8),
-        PharmacyFilterButton(onPressed: onOpenFilters),
+        Row(
+          children: [
+            Expanded(flex: 3, child: search),
+            if (!compact) ...[
+              const SizedBox(width: 8),
+              Expanded(flex: 2, child: drug),
+            ],
+            const SizedBox(width: 8),
+            PharmacyFilterButton(onPressed: onOpenFilters),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AllDatesCheckbox(
+            value: allDates,
+            onChanged: onAllDatesChanged,
+          ),
+        ),
       ],
     );
   }
@@ -1414,10 +1462,14 @@ class _DrugPickerSheetState extends State<_DrugPickerSheet> {
           children: [
             TextField(
               controller: _searchCtrl,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Search drug',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.search),
+                border: const OutlineInputBorder(),
+                suffixIcon: SearchFieldBusySuffix(
+                  busy: (_debounce?.isActive ?? false) || _loading,
+                  hasText: _searchCtrl.text.isNotEmpty,
+                ),
               ),
             ),
             const SizedBox(height: 8),

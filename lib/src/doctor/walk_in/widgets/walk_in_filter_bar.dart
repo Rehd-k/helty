@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/search_field_busy_suffix.dart';
 import '../../../helper/theme.dart';
 import '../../../models/consulting_room_model.dart';
 import '../../../services/department_service.dart';
@@ -13,6 +14,10 @@ class WalkInFilterBar extends StatelessWidget {
   const WalkInFilterBar({
     super.key,
     required this.searchController,
+    this.searchBusy = false,
+    this.onSearchChanged,
+    this.onSearchSubmitted,
+    this.onSearchCleared,
     required this.consultingRooms,
     required this.selectedRoom,
     required this.onRoomChanged,
@@ -33,6 +38,10 @@ class WalkInFilterBar extends StatelessWidget {
   });
 
   final TextEditingController searchController;
+  final bool searchBusy;
+  final ValueChanged<String>? onSearchChanged;
+  final ValueChanged<String>? onSearchSubmitted;
+  final VoidCallback? onSearchCleared;
   final List<ConsultingRoomModel> consultingRooms;
   final ConsultingRoomModel? selectedRoom;
   final ValueChanged<ConsultingRoomModel?> onRoomChanged;
@@ -100,12 +109,21 @@ class WalkInFilterBar extends StatelessWidget {
   Widget _searchField(BuildContext context) {
     return TextField(
       controller: searchController,
+      onChanged: onSearchChanged,
+      onSubmitted: onSearchSubmitted,
+      textInputAction: TextInputAction.search,
       decoration: _decoration(
         context,
         label: 'Search',
         hint: 'Name, ID, phone, or reason…',
         icon: Icons.search,
         iconColor: WalkInQueueMetrics.iconIndigo,
+      ).copyWith(
+        suffixIcon: SearchFieldBusySuffix(
+          busy: searchBusy,
+          hasText: searchController.text.isNotEmpty,
+          onClear: onSearchCleared,
+        ),
       ),
       style: const TextStyle(fontSize: 12),
     );

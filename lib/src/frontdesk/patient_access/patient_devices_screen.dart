@@ -83,6 +83,7 @@ class _PatientDevicesScreenState extends ConsumerState<PatientDevicesScreen> {
   }
 
   Future<void> _approve(PatientDeviceRow row) async {
+    if (_actionId != null) return;
     setState(() => _actionId = row.id);
     try {
       await ref.read(patientAccessServiceProvider).approveDevice(row.id);
@@ -124,6 +125,7 @@ class _PatientDevicesScreenState extends ConsumerState<PatientDevicesScreen> {
       ),
     );
     if (confirmed != true) return;
+    if (_actionId != null) return;
 
     setState(() => _actionId = row.id);
     try {
@@ -192,7 +194,7 @@ class _PatientDevicesScreenState extends ConsumerState<PatientDevicesScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _load,
+              onRefresh: _loading ? () async {} : _load,
               child: _error != null
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -207,7 +209,7 @@ class _PatientDevicesScreenState extends ConsumerState<PatientDevicesScreen> {
                         const SizedBox(height: 12),
                         Center(
                           child: TextButton(
-                            onPressed: _load,
+                            onPressed: _loading ? null : _load,
                             child: const Text('Retry'),
                           ),
                         ),
@@ -260,14 +262,18 @@ class _PatientDevicesScreenState extends ConsumerState<PatientDevicesScreen> {
                                           icon: const Icon(
                                             Icons.check_circle_outline,
                                           ),
-                                          onPressed: () => _approve(row),
+                                          onPressed: busy
+                                              ? null
+                                              : () => _approve(row),
                                         ),
                                       IconButton(
                                         tooltip: 'Revoke',
                                         icon: const Icon(
                                           Icons.phonelink_erase_outlined,
                                         ),
-                                        onPressed: () => _remove(row),
+                                        onPressed: busy
+                                            ? null
+                                            : () => _remove(row),
                                       ),
                                     ],
                                   ),

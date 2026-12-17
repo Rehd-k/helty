@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/widgets/patient_avatar.dart';
+import '../../core/widgets/search_field_busy_suffix.dart';
 import '../../shared/department_colors.dart';
 import '../../helper/date.formatter.dart';
 import '../../models/staff_model.dart';
@@ -363,6 +364,10 @@ class _NewAppointmentPageState extends State<NewAppointmentScreen> {
             decoration: InputDecoration(
               hintText: 'Type at least 2 letters to search…',
               prefixIcon: const Icon(Icons.search_rounded, size: 22),
+              suffixIcon: SearchFieldBusySuffix(
+                busy: (_patientDebounce?.isActive ?? false) || _patientLoading,
+                hasText: _patientQueryController.text.isNotEmpty,
+              ),
               filled: true,
               fillColor: colorScheme.surfaceContainerHighest.withValues(
                 alpha: 0.45,

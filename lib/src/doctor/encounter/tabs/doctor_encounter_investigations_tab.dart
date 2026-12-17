@@ -38,6 +38,8 @@ class _DoctorEncounterInvestigationsTabState
   bool _loading = true;
   bool _loadScheduled = false;
   bool _sidePanelExpanded = true;
+  bool _ordering = false;
+  bool _deleting = false;
 
   /// `false` = all lab requests for [EncounterScope.patientId] (default).
   /// `true` = only this [EncounterScope.encounterId].
@@ -112,6 +114,7 @@ class _DoctorEncounterInvestigationsTabState
   }
 
   Future<void> _deleteLabOrder(LabOrderModel order) async {
+    if (_deleting) return;
     final confirmed = await _confirmDeleteRequest(
       context,
       title: 'Delete lab request?',
@@ -119,7 +122,7 @@ class _DoctorEncounterInvestigationsTabState
           'Remove "${order.testType}" from this encounter? This cannot be undone.',
     );
     if (!confirmed || !mounted) return;
-
+    setState(() => _deleting = true);
     try {
       await _labOrderService.delete(order.id);
       if (!mounted) return;
@@ -132,6 +135,8 @@ class _DoctorEncounterInvestigationsTabState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to delete lab request: $e')),
       );
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
@@ -150,6 +155,7 @@ class _DoctorEncounterInvestigationsTabState
   }
 
   Future<void> _openOrderModal() async {
+    if (_ordering) return;
     final scope = EncounterScope.of(context);
     final patientId = scope?.patientId;
     final staffId = scope?.doctorId;
@@ -161,32 +167,45 @@ class _DoctorEncounterInvestigationsTabState
     );
 
     if (result == null || result.selected.isEmpty || !mounted) return;
+    setState(() => _ordering = true);
 
     final notes = result.notes.trim();
-    final pregnancyId = scope.pregnancyId;
-    for (final service in result.selected) {
-      await _labOrderService.create(
-        encounterId: scope.encounterId,
-        patientId: patientId!,
-        testType: service.name,
-        staffId: staffId!,
-        // Use canonical service template id to preserve invoice linkage behavior.
-        serviceId: service.serviceId.isNotEmpty
-            ? service.serviceId
-            : service.id,
-        priority: result.priority,
-        notes: notes.isEmpty ? null : notes,
-        pregnancyId: pregnancyId,
-        useAntenatalPackage: pregnancyId != null && pregnancyId.isNotEmpty
-            ? true
-            : null,
-      );
-    }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${result.selected.length} lab order(s) added')),
-      );
-      _load();
+    try {
+      final pregnancyId = scope.pregnancyId;
+      for (final service in result.selected) {
+        await _labOrderService.create(
+          encounterId: scope.encounterId,
+          patientId: patientId!,
+          testType: service.name,
+          staffId: staffId!,
+          // Use canonical service template id to preserve invoice linkage behavior.
+          serviceId: service.serviceId.isNotEmpty
+              ? service.serviceId
+              : service.id,
+          priority: result.priority,
+          notes: notes.isEmpty ? null : notes,
+          pregnancyId: pregnancyId,
+          useAntenatalPackage: pregnancyId != null && pregnancyId.isNotEmpty
+              ? true
+              : null,
+        );
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${result.selected.length} lab order(s) added'),
+          ),
+        );
+        _load();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to add lab order: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _ordering = false);
     }
   }
 
@@ -290,7 +309,7 @@ class _DoctorEncounterInvestigationsTabState
       ],
       addLabel: 'Order Lab Test',
       addTooltip: 'Order Lab Test',
-      onAdd: readOnly ? null : _openOrderModal,
+      onAdd: readOnly || _ordering ? null : _openOrderModal,
     );
 
     final list = _orders.isEmpty

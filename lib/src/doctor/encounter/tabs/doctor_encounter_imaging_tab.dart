@@ -37,6 +37,8 @@ class _DoctorEncounterImagingTabState extends State<DoctorEncounterImagingTab> {
   bool _loading = true;
   bool _loadScheduled = false;
   bool _sidePanelExpanded = true;
+  bool _ordering = false;
+  bool _deleting = false;
 
   /// `false` = all radiology orders for [EncounterScope.patientId] (default).
   /// `true` = only this [EncounterScope.encounterId].
@@ -78,6 +80,7 @@ class _DoctorEncounterImagingTabState extends State<DoctorEncounterImagingTab> {
   }
 
   Future<void> _openOrderModal() async {
+    if (_ordering) return;
     final scope = EncounterScope.of(context);
     final patientId = scope?.patientId;
     final staffId = scope?.doctorId;
@@ -90,35 +93,46 @@ class _DoctorEncounterImagingTabState extends State<DoctorEncounterImagingTab> {
 
     if (result == null || result.selected == null || !mounted) return;
 
-    final service = result.selected!;
-    final serviceId = service.serviceId.isNotEmpty
-        ? service.serviceId
-        : service.id;
-    _studyNamesByServiceId[serviceId] = service.name;
-    final pregnancyId = scope.pregnancyId;
-    final itemPayload = {
-      'scanType': RadiologyModality.inferFromStudyName(service.name).apiValue,
-      'priority': _urgencyToPriorityApi(result.urgency),
-      'bodyPart': result.area,
-      'clinicalNotes': result.notesToRadiologist,
-      'contrast': result.contrast,
-      'serviceId': serviceId,
-      if (pregnancyId != null && pregnancyId.isNotEmpty)
-        'useAntenatalPackage': true,
-    };
-    await _orderService.createOrder({
-      'encounterId': scope.encounterId,
-      'patientId': patientId!,
-      'requestedById': staffId!,
-      if (pregnancyId != null && pregnancyId.isNotEmpty)
-        'pregnancyId': pregnancyId,
-      'items': [itemPayload],
-    });
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Imaging order added')));
-      _load();
+    setState(() => _ordering = true);
+    try {
+      final service = result.selected!;
+      final serviceId = service.serviceId.isNotEmpty
+          ? service.serviceId
+          : service.id;
+      _studyNamesByServiceId[serviceId] = service.name;
+      final pregnancyId = scope.pregnancyId;
+      final itemPayload = {
+        'scanType': RadiologyModality.inferFromStudyName(service.name).apiValue,
+        'priority': _urgencyToPriorityApi(result.urgency),
+        'bodyPart': result.area,
+        'clinicalNotes': result.notesToRadiologist,
+        'contrast': result.contrast,
+        'serviceId': serviceId,
+        if (pregnancyId != null && pregnancyId.isNotEmpty)
+          'useAntenatalPackage': true,
+      };
+      await _orderService.createOrder({
+        'encounterId': scope.encounterId,
+        'patientId': patientId!,
+        'requestedById': staffId!,
+        if (pregnancyId != null && pregnancyId.isNotEmpty)
+          'pregnancyId': pregnancyId,
+        'items': [itemPayload],
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Imaging order added')));
+        _load();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to add imaging order: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _ordering = false);
     }
   }
 
@@ -172,6 +186,7 @@ class _DoctorEncounterImagingTabState extends State<DoctorEncounterImagingTab> {
   }
 
   Future<void> _deleteRadiologyOrder(RadiologyOrder order) async {
+    if (_deleting) return;
     final label = _radiologyOrderLabel(order);
     final confirmed = await _confirmDeleteRequest(
       context,
@@ -179,7 +194,7 @@ class _DoctorEncounterImagingTabState extends State<DoctorEncounterImagingTab> {
       message: 'Remove "$label" from this encounter? This cannot be undone.',
     );
     if (!confirmed || !mounted) return;
-
+    setState(() => _deleting = true);
     try {
       await _orderService.deleteOrder(order.id);
       if (!mounted) return;
@@ -192,6 +207,8 @@ class _DoctorEncounterImagingTabState extends State<DoctorEncounterImagingTab> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to delete imaging request: $e')),
       );
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
@@ -321,7 +338,7 @@ class _DoctorEncounterImagingTabState extends State<DoctorEncounterImagingTab> {
       ],
       addLabel: 'Order Imaging',
       addTooltip: 'Order Imaging',
-      onAdd: readOnly ? null : _openOrderModal,
+      onAdd: readOnly || _ordering ? null : _openOrderModal,
     );
 
     final list = _orders.isEmpty

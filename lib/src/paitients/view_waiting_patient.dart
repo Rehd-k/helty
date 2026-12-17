@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/core/responsive.dart';
 import 'package:helty/src/helper/theme.dart';
 import 'package:helty/src/lab/ui/widgets/lab_clinical_ui.dart';
+import 'package:helty/src/widgets/all_dates_checkbox.dart';
 import 'package:helty/src/widgets/helty_slide_panel.dart';
 import 'package:helty/src/widgets/helty_surface.dart';
 
@@ -45,6 +46,7 @@ class _WaitingPatientScreenState extends ConsumerState<NewPatientScreen> {
   // Filter States
   final TextEditingController _searchController = TextEditingController();
   DateTimeRange? _selectedDateRange;
+  bool _allDates = false;
 
   // Networking
   final Dio _dio = ApiService().dio;
@@ -54,6 +56,7 @@ class _WaitingPatientScreenState extends ConsumerState<NewPatientScreen> {
   List<_UnregisteredPatientTxn> _patients = [];
   _UnregisteredPatientTxn? _selectedPatient;
   bool _isLoading = false;
+  bool _sendingToRoom = false;
   String? _errorMessage;
 
   static const int _rowsPerPage = 20;
@@ -260,8 +263,10 @@ class _WaitingPatientScreenState extends ConsumerState<NewPatientScreen> {
         }
       }
 
-      query['fromDate'] = from.toUtc().toIso8601String();
-      query['toDate'] = to.toUtc().toIso8601String();
+      if (!(_allDates && _isLabOrRadiologyQueue)) {
+        query['fromDate'] = from.toUtc().toIso8601String();
+        query['toDate'] = to.toUtc().toIso8601String();
+      }
 
       final resp = await _dio.get(_endpoint, queryParameters: query);
 
@@ -406,7 +411,9 @@ class _WaitingPatientScreenState extends ConsumerState<NewPatientScreen> {
               LabKpiItem(
                 label: 'Total in queue',
                 value: '$_total',
-                caption: 'Matching current dates',
+                caption: _allDates && _isLabOrRadiologyQueue
+                    ? 'Matching every date'
+                    : 'Matching current dates',
                 icon: Icons.groups_outlined,
                 accent: LabClinicalUi.iconBlue,
               ),
@@ -442,9 +449,22 @@ class _WaitingPatientScreenState extends ConsumerState<NewPatientScreen> {
             compact: compact,
             onSearchSubmitted: (_) => _fetchPatients(reset: true),
             primaryFilter: _statusDropdown(context),
+            allDatesControl: _isLabOrRadiologyQueue
+                ? AllDatesCheckbox(
+                    value: _allDates,
+                    onChanged: (value) {
+                      setState(() {
+                        _allDates = value;
+                        _currentPage = 0;
+                      });
+                      _fetchPatients(reset: true);
+                    },
+                  )
+                : null,
             filterMenuBody: LabDateFilterBody(
               from: _selectedDateRange?.start ?? DateTime.now(),
               to: _selectedDateRange?.end ?? DateTime.now(),
+              enabled: !(_allDates && _isLabOrRadiologyQueue),
               onChanged: (from, to) {
                 setState(() {
                   _selectedDateRange = DateTimeRange(
@@ -1018,7 +1038,11 @@ class _WaitingPatientScreenState extends ConsumerState<NewPatientScreen> {
             label: 'Refresh queue',
             icon: Icons.refresh,
             colors: [LabClinicalUi.iconBlue, LabClinicalUi.iconIndigo],
-            onPressed: () => _fetchPatients(reset: true),
+            onPressed: _isLoading
+                ? null
+                : () {
+                    _fetchPatients(reset: true);
+                  },
           ),
           if (!_isRegisterUse && !_isNursingQueueUse) ...[
             const SizedBox(height: 10),
@@ -1184,7 +1208,7 @@ class _WaitingPatientScreenState extends ConsumerState<NewPatientScreen> {
         label: 'Refresh queue',
         icon: Icons.refresh,
         colors: [LabClinicalUi.iconBlue, LabClinicalUi.iconIndigo],
-        onPressed: () => _fetchPatients(reset: true),
+        onPressed: _isLoading ? null : () => _fetchPatients(reset: true),
       ),
       if (!_isRegisterUse && !_isNursingQueueUse)
         HeltySlideAction(
@@ -1208,34 +1232,37 @@ class _WaitingPatientScreenState extends ConsumerState<NewPatientScreen> {
     required String label,
     required IconData icon,
     required List<Color> colors,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: colors),
-            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Icon(icon, color: Colors.white, size: 18),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+    return Opacity(
+      opacity: onPressed == null ? 0.55 : 1,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: colors),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(icon, color: Colors.white, size: 18),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -1408,6 +1435,7 @@ class _WaitingPatientScreenState extends ConsumerState<NewPatientScreen> {
   }
 
   Future<void> _openSendToRoomDialog(_UnregisteredPatientTxn patient) async {
+    if (_sendingToRoom) return;
     if (!patient.hasPatientId || patient.invoiceUuid.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -1469,24 +1497,29 @@ class _WaitingPatientScreenState extends ConsumerState<NewPatientScreen> {
     );
     if (submitted != true) return;
 
-    // Link vitals to invoice first if missing.
-    if (!patient.hasVitals) {
-      await _waitingService.createPatientVitals(
-        CreatePatientVitalsDto(
-          invoiceId: patient.invoiceUuid,
-          patientId: patient.patientId,
-        ),
+    setState(() => _sendingToRoom = true);
+    try {
+      // Link vitals to invoice first if missing.
+      if (!patient.hasVitals) {
+        await _waitingService.createPatientVitals(
+          CreatePatientVitalsDto(
+            invoiceId: patient.invoiceUuid,
+            patientId: patient.patientId,
+          ),
+        );
+      }
+      await _waitingService.sendInvoiceToRoom(
+        invoiceId: patient.invoiceUuid,
+        consultingRoomId: selectedRoomId,
       );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Patient sent to consulting room.')),
+      );
+      _fetchPatients();
+    } finally {
+      if (mounted) setState(() => _sendingToRoom = false);
     }
-    await _waitingService.sendInvoiceToRoom(
-      invoiceId: patient.invoiceUuid,
-      consultingRoomId: selectedRoomId,
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Patient sent to consulting room.')),
-    );
-    _fetchPatients();
   }
 }
 

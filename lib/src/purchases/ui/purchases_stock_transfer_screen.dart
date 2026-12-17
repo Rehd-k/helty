@@ -4,6 +4,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 
 import '../../core/errors/app_exception.dart';
 import '../../models/staff_model.dart';
@@ -710,6 +711,11 @@ class _PurchasesStockTransferScreenState
                 labelText: 'Search Items',
                 hintText: 'Type to filter medicines',
                 prefixIcon: const Icon(Icons.search),
+                suffixIcon: SearchFieldBusySuffix(
+                  busy: (_drugSearchDebounce?.isActive ?? false) ||
+                      _isLoadingDrugs,
+                  hasText: _drugSearchCtrl.text.isNotEmpty,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),

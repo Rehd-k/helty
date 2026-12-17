@@ -122,6 +122,7 @@ class _DoctorEncounterSurgeryTabState
   }
 
   Future<void> _cancelRequest(SurgeryRequest request) async {
+    if (_submitting) return;
     if (request.status != SurgeryRequestStatus.requested &&
         request.status != SurgeryRequestStatus.scheduled) {
       return;
@@ -151,6 +152,7 @@ class _DoctorEncounterSurgeryTabState
     );
     if (confirmed != true || !mounted) return;
 
+    setState(() => _submitting = true);
     try {
       await ref
           .read(theatreApiServiceProvider)
@@ -168,6 +170,8 @@ class _DoctorEncounterSurgeryTabState
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -292,7 +296,7 @@ class _DoctorEncounterSurgeryTabState
                   IconButton(
                     icon: const Icon(Icons.cancel_outlined),
                     tooltip: 'Cancel',
-                    onPressed: () => _cancelRequest(request),
+                    onPressed: _submitting ? null : () => _cancelRequest(request),
                   ),
               ],
             ),

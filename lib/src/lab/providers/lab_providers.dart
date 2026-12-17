@@ -14,14 +14,18 @@ final labApiServiceProvider = Provider<LabApiService>((ref) {
 /// Status filtering is applied client-side.
 class LabOrdersParams {
   const LabOrdersParams({
-    required this.from,
-    required this.to,
+    this.from,
+    this.to,
+    this.status,
+    this.search,
     this.skip = 0,
     this.take = 100,
   });
 
-  final DateTime from;
-  final DateTime to;
+  final DateTime? from;
+  final DateTime? to;
+  final LabOrderStatus? status;
+  final String? search;
   final int skip;
   final int take;
 
@@ -32,11 +36,13 @@ class LabOrdersParams {
           runtimeType == other.runtimeType &&
           from == other.from &&
           to == other.to &&
+          status == other.status &&
+          search == other.search &&
           skip == other.skip &&
           take == other.take;
 
   @override
-  int get hashCode => Object.hash(from, to, skip, take);
+  int get hashCode => Object.hash(from, to, status, search, skip, take);
 }
 
 /// Cached future for orders list; auto-dispose refetches when the dashboard is reopened.
@@ -45,6 +51,8 @@ final labOrdersFutureProvider = FutureProvider.autoDispose
       return ref
           .watch(labApiServiceProvider)
           .getOrders(
+            status: params.status,
+            search: params.search,
             fromDate: params.from,
             toDate: params.to,
             skip: params.skip,

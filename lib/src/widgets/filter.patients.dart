@@ -1,16 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:helty/src/core/utils/request_debouncer.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 
 import '../helper/date.formatter.dart';
 
 /// When parent width is below this, filters stack vertically (phone / narrow).
 const kPatientsFilterCompactBreakpoint = 680.0;
 
+typedef PatientsFilterChanged =
+    FutureOr<void> Function(
+      String query,
+      String category,
+      DateTime? from,
+      DateTime? to,
+    );
+
 class PatientsFilterWidget extends StatefulWidget {
   final List<Map<String, String>> searchCategories;
   final Function doRefresh;
   final bool dateFilter;
-  final Function(String query, String category, DateTime? from, DateTime? to)
-  onFilterChanged;
+  final PatientsFilterChanged onFilterChanged;
 
   const PatientsFilterWidget({
     super.key,
@@ -26,9 +37,13 @@ class PatientsFilterWidget extends StatefulWidget {
 
 class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
   final TextEditingController _searchController = TextEditingController();
+  final RequestDebouncer _searchDebouncer = RequestDebouncer();
+  final SearchRequestGate _searchGate = SearchRequestGate();
   String? _selectedCategory;
   DateTime? _fromDate;
   DateTime? _toDate;
+  bool _searchPending = false;
+  bool _searchLoading = false;
 
   @override
   void initState() {
@@ -49,14 +64,17 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
   void _resetFilters() {
+    _searchDebouncer.cancel();
     setState(() {
       _searchController.clear();
       _selectedCategory = widget.searchCategories.first['name'];
+      _searchPending = false;
       if (widget.dateFilter) {
         final now = DateTime.now();
         _fromDate = DateTime(now.year, now.month, now.day, 0, 0, 0);
@@ -69,13 +87,46 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
     _notifyParent();
   }
 
-  void _notifyParent() {
-    widget.onFilterChanged(
-      _searchController.text,
-      _selectedCategory!,
-      widget.dateFilter ? _fromDate : null,
-      widget.dateFilter ? _toDate : null,
-    );
+  void _onSearchChanged(String _) {
+    setState(() => _searchPending = true);
+    _searchDebouncer.schedule(() {
+      if (!mounted) return;
+      setState(() => _searchPending = false);
+      _notifyParent();
+    });
+  }
+
+  void _onSearchSubmitted(String _) {
+    _searchDebouncer.flush(() {
+      if (!mounted) return;
+      setState(() => _searchPending = false);
+      _notifyParent();
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebouncer.cancel();
+    if (_searchController.text.isEmpty) return;
+    _searchController.clear();
+    setState(() => _searchPending = false);
+    _notifyParent();
+  }
+
+  Future<void> _notifyParent() async {
+    final generation = _searchGate.next();
+    if (mounted) setState(() => _searchLoading = true);
+    try {
+      await widget.onFilterChanged(
+        _searchController.text,
+        _selectedCategory!,
+        widget.dateFilter ? _fromDate : null,
+        widget.dateFilter ? _toDate : null,
+      );
+    } finally {
+      if (mounted && _searchGate.isCurrent(generation)) {
+        setState(() => _searchLoading = false);
+      }
+    }
   }
 
   Future<void> _pickFromDate() async {
@@ -92,7 +143,7 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
           _toDate = null;
         }
       });
-      _notifyParent();
+      await _notifyParent();
     }
   }
 
@@ -107,7 +158,7 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
     );
     if (picked != null) {
       setState(() => _toDate = picked);
-      _notifyParent();
+      await _notifyParent();
     }
   }
 
@@ -115,6 +166,11 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
     return InputDecoration(
       hintText: 'Search…',
       prefixIcon: const Icon(Icons.search, size: 22),
+      suffixIcon: SearchFieldBusySuffix(
+        busy: _searchPending || _searchLoading,
+        hasText: _searchController.text.isNotEmpty,
+        onClear: _clearSearch,
+      ),
       fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
       filled: true,
       border: OutlineInputBorder(
@@ -134,6 +190,16 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
       ),
+    );
+  }
+
+  Widget _searchField(ColorScheme scheme) {
+    return TextField(
+      controller: _searchController,
+      onChanged: _onSearchChanged,
+      onSubmitted: _onSearchSubmitted,
+      textInputAction: TextInputAction.search,
+      decoration: _fieldDecoration(scheme),
     );
   }
 
@@ -170,14 +236,7 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              flex: 3,
-              child: TextField(
-                controller: _searchController,
-                onChanged: (_) => _notifyParent(),
-                decoration: _fieldDecoration(scheme),
-              ),
-            ),
+            Expanded(flex: 3, child: _searchField(scheme)),
             const SizedBox(width: 12),
             Expanded(
               flex: 2,
@@ -246,11 +305,7 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _searchController,
-          onChanged: (_) => _notifyParent(),
-          decoration: _fieldDecoration(scheme),
-        ),
+        _searchField(scheme),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: _selectedCategory,

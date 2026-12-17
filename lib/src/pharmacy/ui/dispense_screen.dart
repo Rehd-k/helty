@@ -7,6 +7,7 @@ import 'package:helty/src/billings/widgets/catalog_sales_widgets.dart';
 import 'package:helty/src/core/errors/app_exception.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
 import 'package:helty/src/core/responsive.dart';
+import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/models/invoice.dart';
 import 'package:helty/src/models/invoice_billing_models.dart';
 import 'package:helty/src/models/ward_models.dart';
@@ -619,6 +620,10 @@ class _DispenseScreenState extends ConsumerState<DispenseScreen> {
           decoration: InputDecoration(
             hintText: 'Scan barcode or search medicine...',
             prefixIcon: const Icon(Icons.search),
+            suffixIcon: SearchFieldBusySuffix(
+              busy: (_searchDebounce?.isActive ?? false) || _loading,
+              hasText: _searchController.text.isNotEmpty,
+            ),
             filled: true,
             fillColor: colorScheme.surfaceContainerHighest,
             border: OutlineInputBorder(

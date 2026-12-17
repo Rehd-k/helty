@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/material.dart';
+import 'package:helty/src/core/errors/user_facing_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -33,11 +36,18 @@ class _AppointmentListScreenState extends ConsumerState<AppointmentListScreen> {
   DateTime? _toDate;
   int _tableEpoch = 0;
   String? _error;
+  Completer<void>? _filterLoad;
 
   String get _tableKey =>
       '$_query|$_filterCategory|${_fromDate?.millisecondsSinceEpoch}|${_toDate?.millisecondsSinceEpoch}|$_tableEpoch';
 
+  void _completeFilterLoad() {
+    final pending = _filterLoad;
+    if (pending != null && !pending.isCompleted) pending.complete();
+  }
+
   Future<PagedData<Appointment>> _fetchPage(int start, int count) async {
+    final epoch = _tableEpoch;
     try {
       final page = await _service.findAll(
         skip: start,
@@ -46,15 +56,19 @@ class _AppointmentListScreenState extends ConsumerState<AppointmentListScreen> {
         toDate: _toDate,
         q: _query.isEmpty ? null : _query,
       );
-      if (_error != null && mounted) setState(() => _error = null);
+      if (!mounted || epoch != _tableEpoch) {
+        return PagedData<Appointment>(items: const [], totalCount: 0);
+      }
+      if (_error != null) setState(() => _error = null);
       final total = page.total > 0 ? page.total : start + page.items.length;
       return PagedData<Appointment>(items: page.items, totalCount: total);
     } catch (e) {
-      if (mounted) {
-        setState(() => _error = e.toString());
+      if (mounted && epoch == _tableEpoch) {
+        final message = userFacingErrorMessage(e);
+        setState(() => _error = message);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to load appointments: $e'),
+            content: Text('Failed to load appointments: $message'),
             action: SnackBarAction(
               label: 'Retry',
               onPressed: () => setState(() {
@@ -66,6 +80,8 @@ class _AppointmentListScreenState extends ConsumerState<AppointmentListScreen> {
         );
       }
       return PagedData<Appointment>(items: [], totalCount: 0);
+    } finally {
+      if (start == 0) _completeFilterLoad();
     }
   }
 
@@ -310,7 +326,7 @@ class _AppointmentListScreenState extends ConsumerState<AppointmentListScreen> {
                     String category,
                     DateTime? from,
                     DateTime? to,
-                  ) {
+                  ) async {
                     setState(() {
                       _query = query;
                       _filterCategory = category;
@@ -318,6 +334,9 @@ class _AppointmentListScreenState extends ConsumerState<AppointmentListScreen> {
                       _toDate = to;
                       _tableEpoch++;
                     });
+                    final pending = Completer<void>();
+                    _filterLoad = pending;
+                    await pending.future;
                   },
               doRefresh: () => setState(() {
                 _error = null;
@@ -541,7 +560,7 @@ class _AppointmentMobileListState extends State<_AppointmentMobileList> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = userFacingErrorMessage(e);
         _loading = false;
       });
     }
@@ -569,7 +588,7 @@ class _AppointmentMobileListState extends State<_AppointmentMobileList> {
       if (!mounted) return;
       setState(() {
         _loadingMore = false;
-        _error = e.toString();
+        _error = userFacingErrorMessage(e);
       });
     }
   }
@@ -598,7 +617,7 @@ class _AppointmentMobileListState extends State<_AppointmentMobileList> {
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
-                onPressed: _loadInitial,
+                onPressed: _loading ? null : _loadInitial,
                 icon: const Icon(Icons.refresh),
                 label: const Text('Retry'),
               ),
