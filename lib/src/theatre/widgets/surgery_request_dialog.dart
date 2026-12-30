@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../models/service_category_model.dart';
 import '../../models/service_model.dart';
 import '../../services/service_category_service.dart';
 import '../../services/service_service.dart';
@@ -46,8 +47,8 @@ class _SurgeryRequestDialogState extends State<_SurgeryRequestDialog> {
   ServiceModel? _selected;
   SurgeryPriority _priority = SurgeryPriority.routine;
   DateTime? _preferredDate;
-  Set<String> _surgeryCategoryIds = {};
-  bool _loadingCategories = true;
+  List<ServiceCategory> _categories = const [];
+  String _categoryId = '';
   String? _error;
 
   @override
@@ -64,27 +65,13 @@ class _SurgeryRequestDialogState extends State<_SurgeryRequestDialog> {
 
   Future<void> _loadCategories() async {
     try {
-      final categories = await _categoryService.fetchCategories();
+      final categories = [...await _categoryService.fetchCategories()]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       if (!mounted) return;
-      setState(() {
-        _surgeryCategoryIds = categories
-            .where((c) => isSurgeryServiceCategoryName(c.name))
-            .map((c) => c.id)
-            .toSet();
-        _loadingCategories = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _loadingCategories = false;
-      });
+      setState(() => _categories = categories);
+    } catch (_) {
+      // The category filter is optional; the full catalog stays searchable.
     }
-  }
-
-  bool _isSurgeryService(ServiceModel service) {
-    if (_surgeryCategoryIds.contains(service.categoryId)) return true;
-    return isSurgeryServiceCategoryName(service.categoryName ?? '');
   }
 
   Future<void> _pickDate() async {
@@ -138,9 +125,7 @@ class _SurgeryRequestDialogState extends State<_SurgeryRequestDialog> {
       title: const Text('Request surgery'),
       content: SizedBox(
         width: 480,
-        child: _loadingCategories
-            ? const Center(child: CircularProgressIndicator())
-            : SingleChildScrollView(
+        child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -159,10 +144,40 @@ class _SurgeryRequestDialogState extends State<_SurgeryRequestDialog> {
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
+                    if (_selected == null && _categories.isNotEmpty) ...[
+                      DropdownButtonFormField<String>(
+                        initialValue: _categoryId,
+                        isExpanded: true,
+                        menuMaxHeight: 360,
+                        decoration: const InputDecoration(
+                          labelText: 'Category (optional)',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: [
+                          const DropdownMenuItem(
+                            value: '',
+                            child: Text('All categories'),
+                          ),
+                          for (final c in _categories)
+                            DropdownMenuItem(
+                              value: c.id,
+                              child: Text(
+                                c.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) =>
+                            setState(() => _categoryId = v ?? ''),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     SearchableServiceSelector(
+                      key: const ValueKey('surgery-service-selector'),
                       serviceService: widget.serviceService,
                       selectedService: _selected,
-                      filter: _isSurgeryService,
+                      categoryId: _categoryId.isEmpty ? null : _categoryId,
+                      loadOnOpen: true,
                       searchHint: 'Search surgical procedure (10 at a time)...',
                       onServiceSelected: (s) => setState(() {
                         _selected = s;
@@ -215,7 +230,7 @@ class _SurgeryRequestDialogState extends State<_SurgeryRequestDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _loadingCategories ? null : _submit,
+          onPressed: _submit,
           child: const Text('Submit request'),
         ),
       ],

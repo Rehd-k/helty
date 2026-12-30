@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:helty/src/core/platform/save_bytes.dart';
 import 'package:helty/src/core/responsive.dart';
-import 'package:helty/src/core/utils/request_debouncer.dart';
 import 'package:helty/src/motion/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
@@ -43,7 +42,6 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
   /// Summary + order list (aligned with [view_waiting_patient] defaults).
   late DateTimeRange _ordersDateRange;
   final _searchCtrl = TextEditingController();
-  final RequestDebouncer _searchDebouncer = RequestDebouncer();
   String _searchQuery = '';
   bool _allDates = false;
   int _pageSkip = 0;
@@ -55,22 +53,19 @@ class _LabDashboardScreenState extends ConsumerState<LabDashboardScreen> {
     final n = AppTimezone.now();
     _ordersDateRange = _dateRangeForDay(n);
     _searchCtrl.addListener(() {
-      _searchDebouncer.schedule(() {
-        if (!mounted) return;
-        final q = _searchCtrl.text.trim();
-        if (q == _searchQuery) return;
-        setState(() {
-          _searchQuery = q;
-          _pageSkip = 0;
-          _orderSkip = 0;
-        });
+      if (!mounted) return;
+      final q = _searchCtrl.text.trim();
+      if (q == _searchQuery) return;
+      setState(() {
+        _searchQuery = q;
+        _pageSkip = 0;
+        _orderSkip = 0;
       });
     });
   }
 
   @override
   void dispose() {
-    _searchDebouncer.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }

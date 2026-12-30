@@ -57,7 +57,7 @@ class _DoctorCompletedEncounterViewScreenState
     try {
       final enc = await _encounterService.getById(
         widget.encounterId,
-        expand: const ['specialtyModules', 'clinicalSections'],
+        expand: const ['specialtyModules', 'clinicalSections', 'appointment'],
       );
       EncounterModel? encounter = enc;
       if (enc != null &&

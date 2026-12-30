@@ -1,6 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:helty/src/core/errors/user_facing_error.dart';
+import 'package:helty/src/core/utils/search_request_gate.dart';
 import 'package:helty/src/models/service_model.dart';
 import 'package:helty/src/services/service_service.dart';
 
@@ -13,6 +13,8 @@ class SearchableServiceSelector extends StatefulWidget {
     required this.onServiceSelected,
     required this.onClear,
     this.filter,
+    this.categoryId,
+    this.loadOnOpen = false,
     this.showOther = false,
     this.isOther = false,
     this.otherTextController,
@@ -25,6 +27,12 @@ class SearchableServiceSelector extends StatefulWidget {
   final void Function(ServiceModel) onServiceSelected;
   final VoidCallback onClear;
   final bool Function(ServiceModel service)? filter;
+
+  /// Server-side category filter.
+  final String? categoryId;
+
+  /// Loads the first page before the user types.
+  final bool loadOnOpen;
   final bool showOther;
   final bool isOther;
   final TextEditingController? otherTextController;
@@ -41,14 +49,37 @@ class _SearchableServiceSelectorState extends State<SearchableServiceSelector> {
 
   final _searchCtrl = TextEditingController();
   List<ServiceModel> _suggestions = [];
+  final _gate = SearchRequestGate();
   bool _loading = false;
-  int _page = 0;
-  Timer? _debounce;
+  bool _searched = false;
+  bool _hasMore = false;
+  int _nextSkip = 0;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.loadOnOpen) {
+      _loading = true;
+      _fetch();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant SearchableServiceSelector oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.categoryId != widget.categoryId) {
+      _suggestions = [];
+      _hasMore = false;
+      _loading = true;
+      _error = null;
+      _fetch();
+    }
+  }
 
   @override
   void dispose() {
     _searchCtrl.dispose();
-    _debounce?.cancel();
     super.dispose();
   }
 
@@ -58,30 +89,48 @@ class _SearchableServiceSelectorState extends State<SearchableServiceSelector> {
     return list.where(filter).toList();
   }
 
-  Future<void> _runSearch({int skip = 0, bool append = false}) async {
-    setState(() => _loading = true);
-    final list = await widget.serviceService.fetchServices(
-      query: _searchCtrl.text.trim().isEmpty ? null : _searchCtrl.text.trim(),
-      skip: skip,
-      take: _pageSize,
-    );
-    if (!mounted) return;
-    final filtered = _applyFilter(list);
+  Future<void> _runSearch({int skip = 0, bool append = false}) {
     setState(() {
-      if (append) {
-        _suggestions = [..._suggestions, ...filtered];
-      } else {
-        _suggestions = filtered;
-        _page = 0;
-      }
-      _loading = false;
+      _loading = true;
+      _error = null;
+      if (!append) _hasMore = false;
     });
+    return _fetch(skip: skip, append: append);
   }
 
-  void _loadMore() {
-    _page += 1;
-    _runSearch(skip: _page * _pageSize, append: true);
+  Future<void> _fetch({int skip = 0, bool append = false}) async {
+    final generation = _gate.next();
+    try {
+      final query = _searchCtrl.text.trim();
+      final list = await widget.serviceService.fetchServices(
+        query: query.isEmpty ? null : query,
+        categoryId: widget.categoryId,
+        skip: skip,
+        take: _pageSize,
+      );
+      if (!mounted || !_gate.isCurrent(generation)) return;
+      final filtered = _applyFilter(list);
+      setState(() {
+        _suggestions = append ? [..._suggestions, ...filtered] : filtered;
+        _nextSkip = skip + list.length;
+        _hasMore = list.length >= _pageSize;
+        _searched = true;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || !_gate.isCurrent(generation)) return;
+      setState(() {
+        if (!append) _suggestions = [];
+        _error = userFacingErrorMessage(
+          e,
+          fallback: 'Could not load services.',
+        );
+        _loading = false;
+      });
+    }
   }
+
+  void _loadMore() => _runSearch(skip: _nextSkip, append: true);
 
   @override
   Widget build(BuildContext context) {
@@ -168,11 +217,7 @@ class _SearchableServiceSelectorState extends State<SearchableServiceSelector> {
                 : null,
           ),
           onChanged: (v) {
-            _debounce?.cancel();
-            _debounce = Timer(
-              const Duration(milliseconds: 300),
-              () => _runSearch(skip: 0),
-            );
+            _runSearch(skip: 0);
           },
         ),
         const SizedBox(height: 8),
@@ -181,11 +226,32 @@ class _SearchableServiceSelectorState extends State<SearchableServiceSelector> {
           child: ListView(
             shrinkWrap: true,
             children: [
-              if (_suggestions.isEmpty && !_loading)
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    children: [
+                      Text(
+                        _error!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      TextButton(
+                        onPressed: () => _suggestions.isEmpty
+                            ? _runSearch()
+                            : _loadMore(),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_suggestions.isEmpty && !_loading && _error == null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                    'Type to search services',
+                    _searched ? 'No services found' : 'Type to search services',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -210,7 +276,7 @@ class _SearchableServiceSelectorState extends State<SearchableServiceSelector> {
                   onTap: () => widget.onServiceSelected(s),
                 ),
               ),
-              if (_suggestions.length >= _pageSize)
+              if (_hasMore && _error == null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: TextButton.icon(

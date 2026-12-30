@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -42,7 +40,6 @@ class _HmoServicePricingScreenState extends State<HmoServicePricingScreen> {
   final _patientPays = TextEditingController();
   bool _advancedMode = false;
 
-  Timer? _searchDebounce;
   final _serviceQuery = TextEditingController();
   List<ServiceModel> _serviceHits = [];
   bool _searchingServices = false;
@@ -87,7 +84,6 @@ class _HmoServicePricingScreenState extends State<HmoServicePricingScreen> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _hmoPrice.dispose();
     _fullCost.dispose();
     _hmoPays.dispose();
@@ -153,27 +149,24 @@ class _HmoServicePricingScreenState extends State<HmoServicePricingScreen> {
     } catch (_) {}
   }
 
-  void _onServiceSearchChanged(String q) {
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 350), () async {
-      final query = q.trim();
-      if (query.length < 2) {
-        if (mounted) setState(() => _serviceHits = []);
-        return;
-      }
-      setState(() => _searchingServices = true);
-      try {
-        final page = await _srvSvc.findAll(skip: 0, take: 30, search: query);
-        if (!mounted) return;
-        setState(() {
-          _serviceHits = page.services;
-          _searchingServices = false;
-        });
-      } catch (e) {
-        if (!mounted) return;
-        setState(() => _searchingServices = false);
-      }
-    });
+  Future<void> _onServiceSearchChanged(String q) async {
+    final query = q.trim();
+    if (query.length < 2) {
+      if (mounted) setState(() => _serviceHits = []);
+      return;
+    }
+    setState(() => _searchingServices = true);
+    try {
+      final page = await _srvSvc.findAll(skip: 0, take: 30, search: query);
+      if (!mounted) return;
+      setState(() {
+        _serviceHits = page.services;
+        _searchingServices = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _searchingServices = false);
+    }
   }
 
   static double? _parseMoney(String s) {

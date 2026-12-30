@@ -21,6 +21,24 @@ class AppointmentService {
     return e.message ?? 'Request failed';
   }
 
+  Map<String, String> _doctorFilter(String? staffId, bool includeUnassigned) {
+    if (staffId == null || staffId.isEmpty) return const {};
+    return {
+      'staffId': staffId,
+      if (includeUnassigned) 'includeUnassigned': 'true',
+    };
+  }
+
+  /// `POST /appointments/:id/send-for-vitals` — queue for the nurses.
+  Future<Appointment> sendForVitals(String id) async {
+    try {
+      final resp = await _dio.post('/appointments/$id/send-for-vitals');
+      return Appointment.fromJson(_asMap(resp.data));
+    } on DioException catch (e) {
+      throw Exception(_message(e));
+    }
+  }
+
   /// `GET /appointments` — supports skip/take + optional date window.
   Future<({List<Appointment> items, int total})> findAll({
     int skip = 0,
@@ -28,6 +46,10 @@ class AppointmentService {
     DateTime? fromDate,
     DateTime? toDate,
     String? q,
+    String? staffId,
+    bool includeUnassigned = false,
+    bool excludeCancelled = false,
+    String? order,
   }) async {
     try {
       final resp = await _dio.get(
@@ -35,6 +57,9 @@ class AppointmentService {
         queryParameters: {
           'skip': skip,
           'take': take,
+          ..._doctorFilter(staffId, includeUnassigned),
+          if (excludeCancelled) 'excludeCancelled': 'true',
+          'order': ?order,
           if (fromDate != null) 'fromDate': AppTimezone.toBackendIso(fromDate),
           if (toDate != null) 'toDate': AppTimezone.toBackendIso(toDate),
           if (q != null && q.isNotEmpty) 'q': q,
@@ -67,11 +92,14 @@ class AppointmentService {
   Future<Map<DateTime, int>> getCalendarCounts({
     required DateTime fromDate,
     required DateTime toDate,
+    String? staffId,
+    bool includeUnassigned = false,
   }) async {
     try {
       final resp = await _dio.get(
         '/appointments/calendar-counts',
         queryParameters: {
+          ..._doctorFilter(staffId, includeUnassigned),
           'fromDate': AppTimezone.toBackendIso(fromDate),
           'toDate': AppTimezone.toBackendIso(toDate),
         },
@@ -112,7 +140,12 @@ class AppointmentService {
       return out;
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
-        return _calendarCountsFallback(fromDate: fromDate, toDate: toDate);
+        return _calendarCountsFallback(
+          fromDate: fromDate,
+          toDate: toDate,
+          staffId: staffId,
+          includeUnassigned: includeUnassigned,
+        );
       }
       throw Exception(_message(e));
     }
@@ -121,6 +154,8 @@ class AppointmentService {
   Future<Map<DateTime, int>> _calendarCountsFallback({
     required DateTime fromDate,
     required DateTime toDate,
+    String? staffId,
+    bool includeUnassigned = false,
   }) async {
     final out = <DateTime, int>{};
     var skip = 0;
@@ -129,6 +164,8 @@ class AppointmentService {
       final page = await findAll(
         skip: skip,
         take: take,
+        staffId: staffId,
+        includeUnassigned: includeUnassigned,
         fromDate: fromDate,
         toDate: toDate,
       );

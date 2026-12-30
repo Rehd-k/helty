@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/helper/date.formatter.dart';
@@ -1111,7 +1109,6 @@ class _SupplyHistoryDrugSheet extends StatefulWidget {
 
 class _SupplyHistoryDrugSheetState extends State<_SupplyHistoryDrugSheet> {
   final TextEditingController _searchCtrl = TextEditingController();
-  Timer? _debounce;
   List<PurchaseItem> _items = [];
   bool _loading = false;
   String _error = '';
@@ -1125,15 +1122,13 @@ class _SupplyHistoryDrugSheetState extends State<_SupplyHistoryDrugSheet> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _searchCtrl.removeListener(_onSearchChanged);
     _searchCtrl.dispose();
     super.dispose();
   }
 
   void _onSearchChanged() {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), _load);
+    _load();
   }
 
   Future<void> _load() async {
@@ -1212,7 +1207,7 @@ class _SupplyHistoryDrugSheetState extends State<_SupplyHistoryDrugSheet> {
                   leading: const Icon(Icons.search),
                   trailing: [
                     SearchFieldBusySuffix(
-                      busy: (_debounce?.isActive ?? false) || _loading,
+                      busy: _loading,
                       hasText: _searchCtrl.text.isNotEmpty,
                       onClear: () {
                         _searchCtrl.clear();

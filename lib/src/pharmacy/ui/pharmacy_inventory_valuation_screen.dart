@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -421,8 +419,6 @@ class _ValuationBatchesPanelState extends State<_ValuationBatchesPanel> {
     decimalDigits: 0,
   );
   final NumberFormat _count = NumberFormat.decimalPattern();
-  Timer? _debounce;
-
   bool _loading = true;
   PharmacyInventoryBatchPage _page = PharmacyInventoryBatchPage.empty;
   int _skip = 0;
@@ -445,7 +441,6 @@ class _ValuationBatchesPanelState extends State<_ValuationBatchesPanel> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -473,11 +468,8 @@ class _ValuationBatchesPanelState extends State<_ValuationBatchesPanel> {
   }
 
   void _onSearch(String _) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), () {
-      _skip = 0;
-      _fetch();
-    });
+    _skip = 0;
+    _fetch();
   }
 
   @override
@@ -513,7 +505,7 @@ class _ValuationBatchesPanelState extends State<_ValuationBatchesPanel> {
               iconColor: PharmacyAccent.indigo,
             ).copyWith(
               suffixIcon: SearchFieldBusySuffix(
-                busy: (_debounce?.isActive ?? false) || _loading,
+                busy: _loading,
                 hasText: _searchCtrl.text.isNotEmpty,
               ),
             ),

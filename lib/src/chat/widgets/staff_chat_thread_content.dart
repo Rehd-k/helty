@@ -60,7 +60,6 @@ class _StaffChatThreadContentState
   StreamSubscription<String>? _errSub;
   StreamSubscription<ChatStaffPresence>? _presenceSub;
   StreamSubscription<List<ChatStaffPresence>>? _onlineUsersSub;
-  Timer? _markReadDebounce;
   InternalChatSocket? _socket;
   late final StaffChatShellNotifier _shellNotifier;
   String? _resolvedPeerStaffId;
@@ -123,7 +122,6 @@ class _StaffChatThreadContentState
   void dispose() {
     _presenceSub?.cancel();
     _onlineUsersSub?.cancel();
-    _markReadDebounce?.cancel();
     _recvSub?.cancel();
     _errSub?.cancel();
     _scrollController.removeListener(_onScroll);
@@ -241,24 +239,21 @@ class _StaffChatThreadContentState
   void _markReadIfNeeded() {
     if (_messages.isEmpty) return;
     final last = _messages.last;
-    _markReadDebounce?.cancel();
-    _markReadDebounce = Timer(const Duration(milliseconds: 550), () {
-      final api = ref.read(chatApiServiceProvider);
-      unawaited(
-        api
-            .markRead(
-              conversationId: widget.conversationId,
-              lastReadMessageId: last.id,
-            )
-            .catchError((Object _) {}),
-      );
-      final socket = ref.read(internalChatSocketProvider);
-      socket.markRead(
-        conversationId: widget.conversationId,
-        lastReadMessageId: last.id,
-      );
-      _shellNotifier.refreshDebounced();
-    });
+    final api = ref.read(chatApiServiceProvider);
+    unawaited(
+      api
+          .markRead(
+            conversationId: widget.conversationId,
+            lastReadMessageId: last.id,
+          )
+          .catchError((Object _) {}),
+    );
+    final socket = ref.read(internalChatSocketProvider);
+    socket.markRead(
+      conversationId: widget.conversationId,
+      lastReadMessageId: last.id,
+    );
+    unawaited(_shellNotifier.refresh());
   }
 
   void _scrollToEnd({bool force = false}) {

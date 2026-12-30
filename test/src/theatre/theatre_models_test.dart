@@ -152,12 +152,4 @@ void main() {
       expect(canWriteOperativeNotes(nurse), isTrue);
     });
   });
-
-  group('isSurgeryServiceCategoryName', () {
-    test('accepts spec categories case-insensitively', () {
-      expect(isSurgeryServiceCategoryName('Surgical Procedures'), isTrue);
-      expect(isSurgeryServiceCategoryName('general procedures'), isTrue);
-      expect(isSurgeryServiceCategoryName('Laboratory'), isFalse);
-    });
-  });
 }

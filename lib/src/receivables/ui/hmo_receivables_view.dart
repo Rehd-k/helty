@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -41,8 +40,6 @@ class _HmoReceivablesViewState extends ConsumerState<HmoReceivablesView> {
   final _service = ReceivablesService();
   final _hmoService = HmoService();
   final _searchCtrl = TextEditingController();
-  Timer? _searchDebounce;
-
   bool _loading = true;
   String? _error;
   List<ReceivableItem> _items = const [];
@@ -68,7 +65,6 @@ class _HmoReceivablesViewState extends ConsumerState<HmoReceivablesView> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -76,12 +72,9 @@ class _HmoReceivablesViewState extends ConsumerState<HmoReceivablesView> {
   void _onSearchChanged() {
     final q = _searchCtrl.text.trim();
     if (q == _searchQuery) return;
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
-      if (!mounted) return;
-      _searchQuery = q;
-      _load(reset: true);
-    });
+    if (!mounted) return;
+    _searchQuery = q;
+    _load(reset: true);
   }
 
   Future<void> _loadHmoOptions() async {
@@ -456,7 +449,7 @@ class _HmoReceivablesViewState extends ConsumerState<HmoReceivablesView> {
         iconColor: _iconIndigo,
       ).copyWith(
         suffixIcon: SearchFieldBusySuffix(
-          busy: (_searchDebounce?.isActive ?? false) || _loading,
+          busy: _loading,
           hasText: _searchCtrl.text.isNotEmpty,
         ),
       ),

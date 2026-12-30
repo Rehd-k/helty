@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:helty/src/core/utils/request_debouncer.dart';
+import 'package:helty/src/core/utils/search_request_gate.dart';
 import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 
 import '../helper/date.formatter.dart';
@@ -37,12 +37,10 @@ class PatientsFilterWidget extends StatefulWidget {
 
 class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
   final TextEditingController _searchController = TextEditingController();
-  final RequestDebouncer _searchDebouncer = RequestDebouncer();
   final SearchRequestGate _searchGate = SearchRequestGate();
   String? _selectedCategory;
   DateTime? _fromDate;
   DateTime? _toDate;
-  bool _searchPending = false;
   bool _searchLoading = false;
 
   @override
@@ -64,17 +62,14 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
 
   @override
   void dispose() {
-    _searchDebouncer.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
   void _resetFilters() {
-    _searchDebouncer.cancel();
     setState(() {
       _searchController.clear();
       _selectedCategory = widget.searchCategories.first['name'];
-      _searchPending = false;
       if (widget.dateFilter) {
         final now = DateTime.now();
         _fromDate = DateTime(now.year, now.month, now.day, 0, 0, 0);
@@ -88,27 +83,16 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
   }
 
   void _onSearchChanged(String _) {
-    setState(() => _searchPending = true);
-    _searchDebouncer.schedule(() {
-      if (!mounted) return;
-      setState(() => _searchPending = false);
-      _notifyParent();
-    });
+    _notifyParent();
   }
 
   void _onSearchSubmitted(String _) {
-    _searchDebouncer.flush(() {
-      if (!mounted) return;
-      setState(() => _searchPending = false);
-      _notifyParent();
-    });
+    _notifyParent();
   }
 
   void _clearSearch() {
-    _searchDebouncer.cancel();
     if (_searchController.text.isEmpty) return;
     _searchController.clear();
-    setState(() => _searchPending = false);
     _notifyParent();
   }
 
@@ -167,7 +151,7 @@ class _PatientsFilterWidgetState extends State<PatientsFilterWidget> {
       hintText: 'Search…',
       prefixIcon: const Icon(Icons.search, size: 22),
       suffixIcon: SearchFieldBusySuffix(
-        busy: _searchPending || _searchLoading,
+        busy: _searchLoading,
         hasText: _searchController.text.isNotEmpty,
         onClear: _clearSearch,
       ),

@@ -133,7 +133,6 @@ class _PrescriptionDrugFormDialogState extends State<_PrescriptionDrugFormDialog
   bool _stockLoading = false;
   String? _stockError;
   bool _searchLoading = false;
-  Timer? _searchDebounce;
   late MedicationAdministrationStatus _adminStatus;
   late RxFrequency _selectedFreq;
   late RxDurationUnit _durationUnit;
@@ -157,7 +156,6 @@ class _PrescriptionDrugFormDialogState extends State<_PrescriptionDrugFormDialog
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     _doseCtrl.dispose();
     _durationValueCtrl.dispose();
@@ -181,6 +179,30 @@ class _PrescriptionDrugFormDialogState extends State<_PrescriptionDrugFormDialog
       durationValue: n,
       durationUnit: _durationUnit,
     );
+  }
+
+  Future<void> _searchDrugs(String query) async {
+    try {
+      final response = await widget.pharmacyApi.searchDrugs(
+        SearchDrugParams(
+          search: query,
+          limit: _searchLimit,
+          page: 1,
+          pageSize: _searchLimit,
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _results = response.items;
+        _searchLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _results = [];
+        _searchLoading = false;
+      });
+    }
   }
 
   @override
@@ -288,7 +310,6 @@ class _PrescriptionDrugFormDialogState extends State<_PrescriptionDrugFormDialog
                       : null,
                 ),
                 onChanged: (v) {
-                  _searchDebounce?.cancel();
                   final query = v.trim();
                   if (query.isEmpty) {
                     setState(() {
@@ -301,32 +322,7 @@ class _PrescriptionDrugFormDialogState extends State<_PrescriptionDrugFormDialog
                     _searchLoading = true;
                     _results = [];
                   });
-                  _searchDebounce = Timer(
-                    const Duration(milliseconds: 300),
-                    () async {
-                      try {
-                        final response = await widget.pharmacyApi.searchDrugs(
-                          SearchDrugParams(
-                            search: query,
-                            limit: _searchLimit,
-                            page: 1,
-                            pageSize: _searchLimit,
-                          ),
-                        );
-                        if (!mounted) return;
-                        setState(() {
-                          _results = response.items;
-                          _searchLoading = false;
-                        });
-                      } catch (_) {
-                        if (!mounted) return;
-                        setState(() {
-                          _results = [];
-                          _searchLoading = false;
-                        });
-                      }
-                    },
-                  );
+                  unawaited(_searchDrugs(query));
                 },
               ),
               if (_results.isNotEmpty && _selected == null) ...[

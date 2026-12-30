@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:helty/src/widgets/filter.patients.dart';
@@ -31,31 +33,38 @@ Widget _pumpFilter({
 }
 
 void main() {
-  testWidgets('typing does not notify until 350ms and shows a spinner', (
+  testWidgets('typing notifies immediately and shows a spinner while loading', (
     tester,
   ) async {
     var notifies = 0;
+    final pending = <Completer<void>>[];
     await tester.pumpWidget(
       _pumpFilter(
         onFilterChanged: (_, _, _, _) async {
           notifies++;
+          final gate = Completer<void>();
+          pending.add(gate);
+          await gate.future;
         },
       ),
     );
     await tester.pump();
     final afterInit = notifies;
     expect(afterInit, greaterThan(0));
+    for (final gate in pending) {
+      if (!gate.isCompleted) gate.complete();
+    }
+    await tester.pump();
 
+    pending.clear();
     await tester.enterText(find.byType(TextField), 'Ada');
     await tester.pump();
-    expect(notifies, afterInit);
+    expect(notifies, greaterThan(afterInit));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-
-    await tester.pump(const Duration(milliseconds: 349));
-    expect(notifies, afterInit);
-
-    await tester.pump(const Duration(milliseconds: 1));
-    expect(notifies, afterInit + 1);
+    for (final gate in pending) {
+      if (!gate.isCompleted) gate.complete();
+    }
+    await tester.pump();
   });
 
   testWidgets('Enter notifies immediately', (tester) async {
@@ -72,11 +81,12 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'Ada');
     await tester.pump();
-    expect(notifies, afterInit);
+    expect(notifies, greaterThan(afterInit));
+    final afterTyping = notifies;
 
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pump();
-    expect(notifies, afterInit + 1);
+    expect(notifies, afterTyping + 1);
   });
 
   testWidgets('Clear notifies immediately', (tester) async {
@@ -91,12 +101,12 @@ void main() {
     await tester.pump();
 
     await tester.enterText(find.byType(TextField), 'Ada');
-    await tester.pump(const Duration(milliseconds: 350));
-    final afterDebounce = notifies;
+    await tester.pump();
+    final afterTyping = notifies;
 
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pump();
-    expect(notifies, afterDebounce + 1);
+    expect(notifies, afterTyping + 1);
     expect(find.byType(TextField), findsOneWidget);
   });
 

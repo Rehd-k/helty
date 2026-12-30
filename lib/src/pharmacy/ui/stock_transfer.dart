@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,8 +80,6 @@ class _StockTransferScreenState extends ConsumerState<StockTransferScreen> {
   bool _mobileShowBatches = false;
   bool _mobileShowSummary = false;
 
-  Timer? _drugSearchDebounce;
-
   @override
   void initState() {
     super.initState();
@@ -94,7 +90,6 @@ class _StockTransferScreenState extends ConsumerState<StockTransferScreen> {
 
   @override
   void dispose() {
-    _drugSearchDebounce?.cancel();
     _drugSearchCtrl.removeListener(_scheduleDrugSearchReload);
     _quantityCtrl.dispose();
     _referenceIdCtrl.dispose();
@@ -103,16 +98,12 @@ class _StockTransferScreenState extends ConsumerState<StockTransferScreen> {
   }
 
   void _scheduleDrugSearchReload() {
-    _drugSearchDebounce?.cancel();
-    _drugSearchDebounce = Timer(const Duration(milliseconds: 400), () {
-      if (!mounted) return;
-      setState(() => _drugPageIndex = 1);
-      _loadDrugs();
-    });
+    if (!mounted) return;
+    setState(() => _drugPageIndex = 1);
+    _loadDrugs();
   }
 
   void _searchDrugsNow() {
-    _drugSearchDebounce?.cancel();
     setState(() => _drugPageIndex = 1);
     _loadDrugs();
   }
@@ -866,7 +857,7 @@ class _StockTransferScreenState extends ConsumerState<StockTransferScreen> {
         hintText: 'Type to filter medicines',
         prefixIcon: const Icon(Icons.search),
         suffixIcon: SearchFieldBusySuffix(
-          busy: (_drugSearchDebounce?.isActive ?? false) || _isLoadingDrugs,
+          busy: _isLoadingDrugs,
           hasText: _drugSearchCtrl.text.isNotEmpty,
           idle: IconButton(
             tooltip: 'Search',

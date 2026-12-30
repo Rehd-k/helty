@@ -77,9 +77,6 @@ class _BillingServicesViewState extends ConsumerState<RenderServiceScreen> {
   bool _hasMore = true; // becomes false when API returns fewer than _take
   ModuleRequestFlowConfig _flowConfig = ModuleRequestFlowConfig.defaultBilling;
 
-  // Debounce timer for the search bar
-  Timer? _debounce;
-
   // ── API calls ─────────────────────────────────────────────────────────────
 
   /// Loads departments and categories once on init.
@@ -476,7 +473,6 @@ class _BillingServicesViewState extends ConsumerState<RenderServiceScreen> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
     super.dispose();
   }
 
@@ -705,11 +701,8 @@ class _BillingServicesViewState extends ConsumerState<RenderServiceScreen> {
             ),
             child: TextField(
               onChanged: (val) {
-                _debounce?.cancel();
-                _debounce = Timer(const Duration(milliseconds: 400), () {
-                  setState(() => _searchQuery = val);
-                  _loadServices(resetPage: true);
-                });
+                setState(() => _searchQuery = val);
+                _loadServices(resetPage: true);
               },
               decoration: InputDecoration(
                 hintText: 'Search services, meds, or CPT...',

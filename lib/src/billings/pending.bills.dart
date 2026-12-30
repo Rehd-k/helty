@@ -11,7 +11,7 @@ import 'package:helty/src/core/utils/patient_display_name.dart';
 
 import 'package:helty/src/core/errors/user_facing_error.dart';
 import 'package:helty/src/core/responsive.dart';
-import 'package:helty/src/core/utils/request_debouncer.dart';
+import 'package:helty/src/core/utils/search_request_gate.dart';
 import 'package:helty/src/motion/motion.dart';
 import '../helper/date.formatter.dart';
 import '../models/invoice.dart';

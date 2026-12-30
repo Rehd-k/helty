@@ -104,7 +104,6 @@ class _PurchasesAddPurchaseScreenState
   List<PurchaseItem> _drugSearchResults = [];
   bool _drugSearchLoading = false;
   bool _showDrugDropdown = false;
-  Timer? _searchDebounce;
   List<PurchasesLocation> _locations = [];
   List<PurchasesSupplier> _suppliers = [];
 
@@ -135,7 +134,6 @@ class _PurchasesAddPurchaseScreenState
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _batchNumberCtrl.dispose();
     _costPriceCtrl.dispose();
     _quantityCtrl.dispose();
@@ -219,7 +217,6 @@ class _PurchasesAddPurchaseScreenState
   }
 
   void _onDrugSearchChanged() {
-    _searchDebounce?.cancel();
     final query = _drugSearchCtrl.text.trim();
     if (query.isEmpty) {
       setState(() {
@@ -228,9 +225,7 @@ class _PurchasesAddPurchaseScreenState
       });
       return;
     }
-    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
-      _searchItems(query);
-    });
+    _searchItems(query);
   }
 
   Future<void> _searchItems(String query) async {

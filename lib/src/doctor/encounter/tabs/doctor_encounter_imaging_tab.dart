@@ -584,7 +584,6 @@ class _OrderImagingDialogState extends State<_OrderImagingDialog> {
   int _page = 0;
   bool? _contrast;
   String _urgency = 'Routine';
-  Timer? _searchDebounce;
   Set<String>? _imagingCategoryIds;
 
   Future<void> _ensureImagingCategoryIds() async {
@@ -612,7 +611,6 @@ class _OrderImagingDialogState extends State<_OrderImagingDialog> {
     _searchCtrl.dispose();
     _areaCtrl.dispose();
     _notesCtrl.dispose();
-    _searchDebounce?.cancel();
     super.dispose();
   }
 
@@ -777,11 +775,7 @@ class _OrderImagingDialogState extends State<_OrderImagingDialog> {
                           : null,
                     ),
                     onChanged: (v) {
-                      _searchDebounce?.cancel();
-                      _searchDebounce = Timer(
-                        const Duration(milliseconds: 300),
-                        () => _runSearch(skip: 0),
-                      );
+                      _runSearch(skip: 0);
                     },
                   ),
                   const SizedBox(height: 8),

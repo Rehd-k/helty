@@ -1,7 +1,44 @@
+import '../helper/app_timezone.dart';
+import '../helper/date.formatter.dart';
 import '../paitients/patient_model.dart';
 import 'consultation_credit_model.dart';
 import 'consulting_room_model.dart';
 import 'patient_vitals_model.dart';
+
+/// Appointment that put this patient in the queue.
+class QueuedAppointment {
+  const QueuedAppointment({
+    required this.id,
+    required this.date,
+    this.doctorName,
+  });
+
+  final String id;
+  final DateTime date;
+  final String? doctorName;
+
+  static QueuedAppointment? tryParse(dynamic raw) {
+    if (raw is! Map) return null;
+    final date = DateTime.tryParse(raw['date']?.toString() ?? '');
+    if (date == null) return null;
+    final staff = raw['staff'];
+    final name = staff is Map
+        ? '${staff['firstName'] ?? ''} ${staff['lastName'] ?? ''}'.trim()
+        : '';
+    return QueuedAppointment(
+      id: raw['id']?.toString() ?? '',
+      date: date,
+      doctorName: name.isEmpty ? null : 'Dr. $name',
+    );
+  }
+
+  String get label {
+    final when = AppTimezone.isToday(date)
+        ? DateFormatter.timeOnly(date)
+        : DateFormatter.dateTime(date);
+    return ['Appointment $when', ?doctorName].join(' • ');
+  }
+}
 
 class WaitingPatientModel {
   const WaitingPatientModel({
@@ -19,7 +56,10 @@ class WaitingPatientModel {
     this.patientVitals,
     this.seen = false,
     this.encounterId,
+    this.appointment,
   });
+
+  final QueuedAppointment? appointment;
 
   final String id;
   final String invoiceId;
@@ -184,6 +224,7 @@ class WaitingPatientModel {
       patientVitals: patientVitals,
       seen: json['seen'] == true || json['encounter'] != null,
       encounterId: encounterId,
+      appointment: QueuedAppointment.tryParse(json['appointment']),
     );
   }
 

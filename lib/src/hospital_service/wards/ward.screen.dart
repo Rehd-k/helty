@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/hospital_service/setup_widgets/setup_form_widgets.dart';
+import 'package:helty/src/core/errors/user_facing_error.dart';
 import 'package:helty/src/core/responsive.dart';
 import 'package:helty/src/models/ward_models.dart';
 import 'package:helty/src/services/ward_service.dart';
@@ -139,7 +140,9 @@ class _WardManagementScreenState extends State<WardManagementScreen> {
         SnackBar(content: Text(isEdit ? 'Ward updated' : 'Ward created')),
       );
     } catch (e) {
-      _showError('Failed to save ward');
+      _showError(
+        'Failed to save ward: ${userFacingErrorMessage(e, fallback: 'Please try again.')}',
+      );
     }
   }
 
@@ -739,22 +742,7 @@ class _WardTypeChip extends StatelessWidget {
 
   final WardType type;
 
-  String get _label {
-    switch (type) {
-      case WardType.general:
-        return 'General';
-      case WardType.private:
-        return 'Private';
-      case WardType.icu:
-        return 'ICU';
-      case WardType.maternity:
-        return 'Maternity';
-      case WardType.paediatric:
-        return 'Paediatric';
-      case WardType.surgical:
-        return 'Surgical';
-    }
-  }
+  String get _label => type.label;
 
   @override
   Widget build(BuildContext context) {
@@ -970,14 +958,7 @@ class _WardFormState extends State<_WardForm> {
             label: 'Ward type',
             value: _type.name,
             items: WardType.values.map((e) => e.name).toList(),
-            itemLabels: const [
-              'General',
-              'Private',
-              'ICU',
-              'Maternity',
-              'Paediatric',
-              'Surgical',
-            ],
+            itemLabels: WardType.values.map((e) => e.label).toList(),
             onChanged: (value) {
               if (value == null) return;
               setState(() {

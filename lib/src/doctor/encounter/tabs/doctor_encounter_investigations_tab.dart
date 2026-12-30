@@ -823,7 +823,6 @@ class _OrderLabTestDialogState extends State<_OrderLabTestDialog> {
   bool _searchLoading = false;
   int _page = 0;
   String _priority = 'Routine';
-  Timer? _searchDebounce;
   Set<String>? _labCategoryIds;
 
   bool _isLabService(ServiceModel s) {
@@ -850,7 +849,6 @@ class _OrderLabTestDialogState extends State<_OrderLabTestDialog> {
   void dispose() {
     _searchCtrl.dispose();
     _notesCtrl.dispose();
-    _searchDebounce?.cancel();
     super.dispose();
   }
 
@@ -959,11 +957,7 @@ class _OrderLabTestDialogState extends State<_OrderLabTestDialog> {
                       : null,
                 ),
                 onChanged: (v) {
-                  _searchDebounce?.cancel();
-                  _searchDebounce = Timer(
-                    const Duration(milliseconds: 300),
-                    () => _runSearch(skip: 0),
-                  );
+                  _runSearch(skip: 0);
                 },
               ),
               const SizedBox(height: 8),

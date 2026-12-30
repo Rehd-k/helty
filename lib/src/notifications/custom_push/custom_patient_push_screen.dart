@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -34,11 +32,8 @@ class _CustomPatientPushScreenState
   bool _searching = false;
   bool _sending = false;
   String? _searchError;
-  Timer? _debounce;
-
   @override
   void dispose() {
-    _debounce?.cancel();
     _titleCtrl.dispose();
     _bodyCtrl.dispose();
     _imageUrlCtrl.dispose();
@@ -47,10 +42,7 @@ class _CustomPatientPushScreenState
   }
 
   void _onSearchChanged(String query) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () {
-      _runSearch(query);
-    });
+    _runSearch(query);
   }
 
   Future<void> _runSearch(String query) async {

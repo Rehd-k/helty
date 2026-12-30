@@ -11,6 +11,7 @@ import 'package:helty/src/models/service_model.dart';
 
 import '../../app_router.gr.dart';
 import '../paitients/patient_providers.dart';
+import '../paitients/patient_service.dart';
 import '../providers/auth_provider.dart';
 import '../services/bank_service.dart';
 import '../services/invoice_service.dart';
@@ -227,6 +228,11 @@ class PayBillState extends ConsumerState<PayBill> {
   bool _isApplyingHmoCover = false;
   String? _invoiceDisplayId;
 
+  /// Patient UUID used for wallet and billing-account navigation.
+  String? _walletPatientUuid;
+  double? _walletBalance;
+  bool _walletLoading = false;
+
   @override
   void initState() {
     super.initState();
@@ -266,6 +272,62 @@ class PayBillState extends ConsumerState<PayBill> {
 
     _fetchDetails();
     _loadBanks();
+    _loadWalletBalance();
+  }
+
+  static final _uuidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  String? _resolvedPatientUuid() {
+    final fromInvoice = _walletPatientUuid?.trim();
+    if (fromInvoice != null && fromInvoice.isNotEmpty) return fromInvoice;
+    final selectedId = ref.read(patientProvider).selectedPatient?.id?.trim();
+    if (selectedId != null && selectedId.isNotEmpty) return selectedId;
+    final raw = widget.patientId.trim();
+    if (_uuidPattern.hasMatch(raw)) return raw;
+    return null;
+  }
+
+  Future<void> _loadWalletBalance() async {
+    final uuid = _resolvedPatientUuid();
+    if (uuid == null) return;
+    if (mounted) setState(() => _walletLoading = true);
+    try {
+      final wallet = await _invoiceService.getWallet(uuid);
+      if (!mounted) return;
+      setState(() {
+        _walletPatientUuid = uuid;
+        _walletBalance = wallet.balance;
+        _walletLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _walletLoading = false);
+    }
+  }
+
+  Future<void> _openPatientBillingAccount() async {
+    final uuid = _resolvedPatientUuid();
+    if (uuid == null || uuid.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Patient record is not available.')),
+      );
+      return;
+    }
+    try {
+      final patient = await PatientService().getPatientById(uuid);
+      if (!mounted) return;
+      ref.read(patientProvider.notifier).selectPatient(patient);
+      final router = context.router;
+      Navigator.of(context).pop();
+      await router.push(const PatientBillingAccountRoute());
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open billing account: $e')),
+      );
+    }
   }
 
   Future<void> _loadBanks() async {
@@ -381,6 +443,10 @@ class PayBillState extends ConsumerState<PayBill> {
   }
 
   void _syncFromInvoiceDetail(BillingInvoiceDetail detail) {
+    final patientUuid = detail.patientId.trim();
+    if (patientUuid.isNotEmpty) {
+      _walletPatientUuid = patientUuid;
+    }
     final displayId = detail.invoiceDisplayId?.trim();
     _invoiceDisplayId = displayId != null && displayId.isNotEmpty
         ? displayId
@@ -574,6 +640,7 @@ class PayBillState extends ConsumerState<PayBill> {
         _discountPoliciesLoading = false;
         _isLoading = false;
       });
+      await _loadWalletBalance();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -587,6 +654,7 @@ class PayBillState extends ConsumerState<PayBill> {
         _discountPoliciesLoading = false;
         _isLoading = false;
       });
+      await _loadWalletBalance();
     }
   }
 
@@ -1438,54 +1506,110 @@ class PayBillState extends ConsumerState<PayBill> {
   Widget _buildHeader() {
     final scheme = Theme.of(context).colorScheme;
     final selected = ref.watch(patientProvider).selectedPatient;
-    return Row(
+    final walletBalance = _walletBalance ?? 0;
+    final showWalletBalance = walletBalance > 0.001;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PatientAvatar(
-          avatarUrl: selected?.avatarUrl,
-          firstName: widget.firstName,
-          surname: widget.lastName,
-          displayName: selected?.displayName,
-          size: 48,
-          updatedAt: selected?.updatedAt,
-          foregroundColor: DepartmentColors.outpatientClinic,
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _patientName,
-                style: const TextStyle(
-                  fontSize: 18,
+        Row(
+          children: [
+            PatientAvatar(
+              avatarUrl: selected?.avatarUrl,
+              firstName: widget.firstName,
+              surname: widget.lastName,
+              displayName: selected?.displayName,
+              size: 48,
+              updatedAt: selected?.updatedAt,
+              foregroundColor: DepartmentColors.outpatientClinic,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _patientName,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    'ID: $_patientId',
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    "ID: No ID",
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: DepartmentColors.outpatientClinic.withValues(
+                  alpha: 0.08,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                _isHmoStaff ? 'HMO' : 'BILLING',
+                style: TextStyle(
+                  color: DepartmentColors.outpatientClinic,
                   fontWeight: FontWeight.bold,
+                  fontSize: 12,
                 ),
               ),
-              Text(
-                'ID: $_patientId',
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-              ),
-
-              Text(
-                "ID: No ID",
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: DepartmentColors.outpatientClinic.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            _isHmoStaff ? 'HMO' : 'BILLING',
-            style: TextStyle(
-              color: DepartmentColors.outpatientClinic,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
             ),
+          ],
+        ),
+        if (_walletLoading) ...[
+          const SizedBox(height: 12),
+          const LinearProgressIndicator(minHeight: 2),
+        ],
+        if (showWalletBalance) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: DepartmentColors.billing.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.account_balance_wallet_outlined,
+                  size: 18,
+                  color: DepartmentColors.billing,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Wallet balance: ${walletBalance.toFinancial(isMoney: true)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: DepartmentColors.billing,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _openPatientBillingAccount,
+            icon: const Icon(Icons.receipt_long_outlined, size: 18),
+            label: const Text('Billing account'),
           ),
         ),
       ],

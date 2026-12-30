@@ -11,11 +11,31 @@ void main() {
         'invoiceID': 'FRAW5XN6JC',
         'patientId': 'c5d10a53-ce5f-4c37-8314-da109802bc95',
         'status': 'PENDING',
-        'totalAmount': {'s': 1, 'e': 3, 'd': [3648]},
-        'amountPaid': {'s': 1, 'e': 0, 'd': [0]},
-        'coveredAmount': {'s': 1, 'e': 0, 'd': [0]},
-        'effectivePayable': {'s': 1, 'e': 3, 'd': [3648]},
-        'amountDue': {'s': 1, 'e': 3, 'd': [3648]},
+        'totalAmount': {
+          's': 1,
+          'e': 3,
+          'd': [3648],
+        },
+        'amountPaid': {
+          's': 1,
+          'e': 0,
+          'd': [0],
+        },
+        'coveredAmount': {
+          's': 1,
+          'e': 0,
+          'd': [0],
+        },
+        'effectivePayable': {
+          's': 1,
+          'e': 3,
+          'd': [3648],
+        },
+        'amountDue': {
+          's': 1,
+          'e': 3,
+          'd': [3648],
+        },
         'netAmountDue': '3648',
         'patient': {
           'id': 'c5d10a53-ce5f-4c37-8314-da109802bc95',
@@ -25,7 +45,11 @@ void main() {
           'hmoProvider': {
             'id': 'b413ccf4-2a71-409a-b9a7-e14b634871f1',
             'name': 'AxA',
-            'defaultCoveragePercent': {'s': 1, 'e': 2, 'd': [100]},
+            'defaultCoveragePercent': {
+              's': 1,
+              'e': 2,
+              'd': [100],
+            },
           },
         },
         'invoiceItems': [],
@@ -50,12 +74,36 @@ void main() {
         'id': '02929eb9-8390-467b-92e1-330f9d5d2252',
         'serviceId': 'fa826387-8337-4a22-9642-c8ab4874f32e',
         'quantity': 1,
-        'unitPrice': {'s': 1, 'e': 3, 'd': [1200]},
-        'amountPaid': {'s': 1, 'e': 0, 'd': [0]},
-        'lineTotal': {'s': 1, 'e': 3, 'd': [1200]},
-        'lineCovered': {'s': 1, 'e': 0, 'd': [0]},
-        'lineEffectiveDue': {'s': 1, 'e': 3, 'd': [1200]},
-        'lineAmountDue': {'s': 1, 'e': 3, 'd': [1200]},
+        'unitPrice': {
+          's': 1,
+          'e': 3,
+          'd': [1200],
+        },
+        'amountPaid': {
+          's': 1,
+          'e': 0,
+          'd': [0],
+        },
+        'lineTotal': {
+          's': 1,
+          'e': 3,
+          'd': [1200],
+        },
+        'lineCovered': {
+          's': 1,
+          'e': 0,
+          'd': [0],
+        },
+        'lineEffectiveDue': {
+          's': 1,
+          'e': 3,
+          'd': [1200],
+        },
+        'lineAmountDue': {
+          's': 1,
+          'e': 3,
+          'd': [1200],
+        },
         'service': {
           'id': 'fa826387-8337-4a22-9642-c8ab4874f32e',
           'name': '1 VICRL',
@@ -84,19 +132,36 @@ void main() {
         'purchaseItemId': '3331ecb3-a2d1-4051-b14a-390c0c33f3ce',
         'purchasesLocationId': 'a0269b80-b6d3-471d-9fb6-e874854d10de',
         'quantity': 2,
-        'unitPrice': {'s': 1, 'e': 3, 'd': [1200]},
-        'lineTotal': {'s': 1, 'e': 3, 'd': [2400]},
-        'lineCovered': {'s': 1, 'e': 0, 'd': [0]},
-        'lineEffectiveDue': {'s': 1, 'e': 3, 'd': [2400]},
-        'lineAmountDue': {'s': 1, 'e': 3, 'd': [2400]},
+        'unitPrice': {
+          's': 1,
+          'e': 3,
+          'd': [1200],
+        },
+        'lineTotal': {
+          's': 1,
+          'e': 3,
+          'd': [2400],
+        },
+        'lineCovered': {
+          's': 1,
+          'e': 0,
+          'd': [0],
+        },
+        'lineEffectiveDue': {
+          's': 1,
+          'e': 3,
+          'd': [2400],
+        },
+        'lineAmountDue': {
+          's': 1,
+          'e': 3,
+          'd': [2400],
+        },
         'purchaseItem': {
           'id': '3331ecb3-a2d1-4051-b14a-390c0c33f3ce',
           'itemName': 'Surgical Gloves',
         },
-        'createdBy': {
-          'firstName': 'doctor',
-          'lastName': 'test',
-        },
+        'createdBy': {'firstName': 'doctor', 'lastName': 'test'},
         'usageSegments': [],
       });
 
@@ -150,10 +215,7 @@ void main() {
         'usageSegments': [],
       });
 
-      expect(
-        chargeCategoryForBillingItem(item),
-        ChargeCategory.supplies,
-      );
+      expect(chargeCategoryForBillingItem(item), ChargeCategory.supplies);
       expect(
         chargeCategoryLabel(ChargeCategory.supplies),
         'Supplies & Purchases',
@@ -170,10 +232,7 @@ void main() {
         'usageSegments': [],
       });
 
-      expect(
-        chargeCategoryForBillingItem(item),
-        ChargeCategory.supplies,
-      );
+      expect(chargeCategoryForBillingItem(item), ChargeCategory.supplies);
     });
   });
 
@@ -227,6 +286,47 @@ void main() {
       expect(charges[0].date.month, 6);
       expect(charges[1].date.day, 22);
       expect(charges[1].date.month, 6);
+      expect(charges[0].printDateLabel, '30/06/2026');
+      expect(charges[1].printDateLabel, '22/06/2026');
+    });
+
+    test('uses recurring usage start and closed end for print dates', () {
+      final detail = BillingInvoiceDetail.fromJson({
+        'id': 'inv-recurring',
+        'patientId': 'patient-1',
+        'status': 'PENDING',
+        'totalAmount': 2000,
+        'amountPaid': 0,
+        'createdAt': '2026-06-01T00:00:00.000Z',
+        'invoiceItems': [
+          {
+            'id': 'ward-line',
+            'serviceId': 'ward-service',
+            'quantity': 1,
+            'unitPrice': 1000,
+            'lineTotal': 2000,
+            'amountPaid': 0,
+            'lineAmountDue': 2000,
+            'isRecurringDaily': true,
+            'createdAt': '2026-06-01T08:00:00.000Z',
+            'service': {'name': 'Ward bed'},
+            'usageSegments': [
+              {
+                'id': 'seg-1',
+                'startAt': '2026-06-02T08:00:00.000Z',
+                'endAt': '2026-06-04T08:00:00.000Z',
+              },
+            ],
+          },
+        ],
+        'payments': [],
+        'coverages': [],
+        'refunds': [],
+      });
+
+      final charges = chargesFromBillingDetail(detail);
+      expect(charges, hasLength(1));
+      expect(charges.first.printDateLabel, contains(' – '));
     });
   });
 

@@ -6,7 +6,7 @@ import '../../app_router.gr.dart';
 import 'package:helty/src/core/errors/user_facing_error.dart';
 import 'package:helty/src/core/responsive.dart';
 import 'package:helty/src/core/utils/patient_display_name.dart';
-import 'package:helty/src/core/utils/request_debouncer.dart';
+import 'package:helty/src/core/utils/search_request_gate.dart';
 import '../helper/date.formatter.dart';
 import '../models/super_admin_department_preview.dart';
 import '../providers/auth_provider.dart';

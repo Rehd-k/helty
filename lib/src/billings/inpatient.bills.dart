@@ -8,7 +8,6 @@ import 'package:helty/src/billings/inpatient_charge_models.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
 import 'package:helty/src/models/discount_policy_models.dart';
 import 'package:helty/src/core/responsive.dart';
-import 'package:helty/src/core/utils/request_debouncer.dart';
 import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/billings/pay.bill.dart';
 import 'package:helty/src/billings/widgets/purchases_consumable_billing_panel.dart';
@@ -5269,14 +5268,11 @@ class _AddOtherBillsSheet extends ConsumerStatefulWidget {
 
 class _AddOtherBillsSheetState extends ConsumerState<_AddOtherBillsSheet> {
   final TextEditingController _searchController = TextEditingController();
-  final RequestDebouncer _searchDebouncer = RequestDebouncer();
   String _query = '';
-  bool _searchPending = false;
   bool _adding = false;
 
   @override
   void dispose() {
-    _searchDebouncer.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -5322,15 +5318,11 @@ class _AddOtherBillsSheetState extends ConsumerState<_AddOtherBillsSheet> {
                   hintText: 'Search services (room, daily, etc.)',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: SearchFieldBusySuffix(
-                    busy: _searchPending || servicesAsync.isLoading,
+                    busy: servicesAsync.isLoading,
                     hasText: _searchController.text.isNotEmpty,
                     onClear: () {
-                      _searchDebouncer.cancel();
                       _searchController.clear();
-                      setState(() {
-                        _searchPending = false;
-                        _query = '';
-                      });
+                      setState(() => _query = '');
                     },
                   ),
                   border: OutlineInputBorder(
@@ -5339,22 +5331,11 @@ class _AddOtherBillsSheetState extends ConsumerState<_AddOtherBillsSheet> {
                   filled: true,
                 ),
                 onChanged: (v) {
-                  setState(() => _searchPending = true);
-                  _searchDebouncer.schedule(() {
-                    if (!mounted) return;
-                    setState(() {
-                      _searchPending = false;
-                      _query = v;
-                    });
-                  });
+                  setState(() => _query = v);
                 },
-                onSubmitted: (v) => _searchDebouncer.flush(() {
-                  if (!mounted) return;
-                  setState(() {
-                    _searchPending = false;
-                    _query = v;
-                  });
-                }),
+                onSubmitted: (v) {
+                  setState(() => _query = v);
+                },
                 textInputAction: TextInputAction.search,
               ),
             ),

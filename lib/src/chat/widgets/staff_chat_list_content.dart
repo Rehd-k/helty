@@ -42,8 +42,6 @@ class _StaffChatListContentState extends ConsumerState<StaffChatListContent> {
   bool _loading = true;
   String? _error;
   StreamSubscription<Map<String, dynamic>>? _chatSocketSub;
-  Timer? _authoritativeReloadDebounce;
-
   @override
   void initState() {
     super.initState();
@@ -60,7 +58,6 @@ class _StaffChatListContentState extends ConsumerState<StaffChatListContent> {
   @override
   void dispose() {
     _chatSocketSub?.cancel();
-    _authoritativeReloadDebounce?.cancel();
     super.dispose();
   }
 
@@ -75,7 +72,7 @@ class _StaffChatListContentState extends ConsumerState<StaffChatListContent> {
         map['conversationId']?.toString() ??
         msgMap['conversationId']?.toString();
     if (cid == null || cid.isEmpty) {
-      _scheduleAuthoritativeReload();
+      unawaited(_load(silent: true));
       return;
     }
     final message = ChatMessage.tryParse(msgMap);
@@ -106,9 +103,7 @@ class _StaffChatListContentState extends ConsumerState<StaffChatListContent> {
           members: c.members,
         );
       }).toList();
-      if (!found) {
-        _scheduleAuthoritativeReload();
-      } else {
+      if (found) {
         _conversations.sort((a, b) {
           final ta = a.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
           final tb = b.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
@@ -116,16 +111,8 @@ class _StaffChatListContentState extends ConsumerState<StaffChatListContent> {
         });
       }
     });
-    ref.read(staffChatShellProvider.notifier).refreshDebounced();
-    _scheduleAuthoritativeReload();
-  }
-
-  void _scheduleAuthoritativeReload() {
-    _authoritativeReloadDebounce?.cancel();
-    _authoritativeReloadDebounce = Timer(
-      const Duration(seconds: 2),
-      () => unawaited(_load(silent: true)),
-    );
+    unawaited(ref.read(staffChatShellProvider.notifier).refresh());
+    unawaited(_load(silent: true));
   }
 
   /// [silent]: refresh list without full-screen loading spinner (socket / background).

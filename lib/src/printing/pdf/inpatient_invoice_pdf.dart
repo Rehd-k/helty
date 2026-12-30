@@ -72,8 +72,7 @@ Future<List<int>> buildInpatientInvoicePdf({
               value,
               style: pw.TextStyle(
                 fontSize: 9.5,
-                fontWeight:
-                    strong ? pw.FontWeight.bold : pw.FontWeight.normal,
+                fontWeight: strong ? pw.FontWeight.bold : pw.FontWeight.normal,
               ),
             ),
           ),
@@ -128,20 +127,20 @@ Future<List<int>> buildInpatientInvoicePdf({
           width: 0.5,
         ),
         columnWidths: {
-          0: const pw.FlexColumnWidth(3.2),
-          1: const pw.FlexColumnWidth(0.8),
-          2: const pw.FlexColumnWidth(1.4),
-          3: const pw.FlexColumnWidth(1.4),
+          0: const pw.FlexColumnWidth(1.7),
+          1: const pw.FlexColumnWidth(2.8),
+          2: const pw.FlexColumnWidth(0.7),
+          3: const pw.FlexColumnWidth(1.2),
           4: const pw.FlexColumnWidth(1.3),
-          5: const pw.FlexColumnWidth(1.3),
+          5: const pw.FlexColumnWidth(1.2),
+          6: const pw.FlexColumnWidth(1.2),
         },
         children: [
           pw.TableRow(
-            decoration: pw.BoxDecoration(
-              color: PdfColor.fromHex('#F8FAFC'),
-            ),
+            decoration: pw.BoxDecoration(color: PdfColor.fromHex('#F8FAFC')),
             children:
                 [
+                      'Date',
                       'Description',
                       'Qty',
                       'Unit',
@@ -166,6 +165,13 @@ Future<List<int>> buildInpatientInvoicePdf({
           ...items.map(
             (item) => pw.TableRow(
               children: [
+                pw.Padding(
+                  padding: const pw.EdgeInsets.all(6),
+                  child: pw.Text(
+                    item.printDateLabel,
+                    style: const pw.TextStyle(fontSize: 8),
+                  ),
+                ),
                 pw.Padding(
                   padding: const pw.EdgeInsets.all(6),
                   child: pw.Text(
@@ -222,10 +228,7 @@ Future<List<int>> buildInpatientInvoicePdf({
           'Subtotal: ${chargeSectionTotal(items).toFinancial(isMoney: true)}   '
           'Paid: ${chargeSectionPaid(items).toFinancial(isMoney: true)}   '
           'Due: ${chargeSectionDue(items).toFinancial(isMoney: true)}',
-          style: pw.TextStyle(
-            fontSize: 8.8,
-            fontWeight: pw.FontWeight.bold,
-          ),
+          style: pw.TextStyle(fontSize: 8.8, fontWeight: pw.FontWeight.bold),
         ),
       ),
       pw.SizedBox(height: 12),
@@ -333,7 +336,11 @@ Future<List<int>> buildInpatientInvoicePdf({
             decoration: pw.BoxDecoration(color: PdfColor.fromHex('#EEF2FF')),
             children: [
               summaryCell('Total', bold: true),
-              summaryCell(total.toFinancial(isMoney: true), bold: true, end: true),
+              summaryCell(
+                total.toFinancial(isMoney: true),
+                bold: true,
+                end: true,
+              ),
               summaryCell(
                 totalPaid.toFinancial(isMoney: true),
                 bold: true,
@@ -362,9 +369,7 @@ Future<List<int>> buildInpatientInvoicePdf({
         pw.Container(
           padding: const pw.EdgeInsets.only(bottom: 10),
           decoration: const pw.BoxDecoration(
-            border: pw.Border(
-              bottom: pw.BorderSide(color: PdfColors.grey300),
-            ),
+            border: pw.Border(bottom: pw.BorderSide(color: PdfColors.grey300)),
           ),
           child: pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -452,8 +457,9 @@ Future<List<int>> buildInpatientInvoicePdf({
                     ),
                     kv(
                       'Total Paid',
-                      (totalPayments + walletBalance)
-                          .toFinancial(isMoney: true),
+                      (totalPayments + walletBalance).toFinancial(
+                        isMoney: true,
+                      ),
                       strong: true,
                     ),
                     kv(

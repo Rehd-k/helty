@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:data_table_2/data_table_2.dart';
 import 'package:flutter/material.dart';
@@ -44,9 +42,8 @@ class _AccountsRevenueByServiceDetailScreenState
   static const _take = 50;
 
   final _searchCtrl = TextEditingController();
-  Timer? _debounce;
   int _skip = 0;
-  String _debouncedQuery = '';
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -56,21 +53,17 @@ class _AccountsRevenueByServiceDetailScreenState
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _searchCtrl.removeListener(_onSearchChanged);
     _searchCtrl.dispose();
     super.dispose();
   }
 
   void _onSearchChanged() {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () {
-      final q = _searchCtrl.text.trim();
-      if (q == _debouncedQuery) return;
-      setState(() {
-        _debouncedQuery = q;
-        _skip = 0;
-      });
+    final q = _searchCtrl.text.trim();
+    if (q == _searchQuery) return;
+    setState(() {
+      _searchQuery = q;
+      _skip = 0;
     });
   }
 
@@ -83,7 +76,7 @@ class _AccountsRevenueByServiceDetailScreenState
       serviceCategory: widget.serviceCategory,
       skip: _skip,
       take: _take,
-      q: _debouncedQuery.isEmpty ? null : _debouncedQuery,
+      q: _searchQuery.isEmpty ? null : _searchQuery,
     );
   }
 
@@ -120,7 +113,7 @@ class _AccountsRevenueByServiceDetailScreenState
             border: const OutlineInputBorder(),
             isDense: true,
             suffixIcon: SearchFieldBusySuffix(
-              busy: _debounce?.isActive ?? false,
+              busy: async.isLoading,
               hasText: _searchCtrl.text.isNotEmpty,
             ),
           ),

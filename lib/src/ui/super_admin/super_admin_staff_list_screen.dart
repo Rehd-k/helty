@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +18,6 @@ class SuperAdminStaffListScreen extends ConsumerStatefulWidget {
 class _SuperAdminStaffListScreenState
     extends ConsumerState<SuperAdminStaffListScreen> {
   final _searchCtrl = TextEditingController();
-  Timer? _debounce;
   String _query = '';
 
   ({String? query, String? staffRole, String? departmentId, int limit})
@@ -39,27 +36,21 @@ class _SuperAdminStaffListScreenState
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _searchCtrl.removeListener(_onSearchChanged);
     _searchCtrl.dispose();
     super.dispose();
   }
 
   void _onSearchChanged() {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () {
-      if (!mounted) return;
-      setState(() => _query = _searchCtrl.text.trim());
-    });
+    if (!mounted) return;
+    setState(() => _query = _searchCtrl.text.trim());
   }
 
   void _applySearch() {
-    _debounce?.cancel();
     setState(() => _query = _searchCtrl.text.trim());
   }
 
   void _clearSearch() {
-    _debounce?.cancel();
     _searchCtrl.clear();
     setState(() => _query = '');
   }

@@ -32,7 +32,22 @@ class Appointment {
     this.createdByLastName,
     this.updatedByFirstName,
     this.updatedByLastName,
+    this.hospitalNumber,
+    this.visitStage,
+    this.consultingRoomName,
+    this.visitEncounterId,
+    this.queueInvoiceId,
+    this.vitals,
   });
+
+  final String? queueInvoiceId;
+  final String? hospitalNumber;
+
+  /// Progress of the visit, as computed by `GET /appointments`.
+  final String? visitStage;
+  final String? consultingRoomName;
+  final String? visitEncounterId;
+  final Map<String, dynamic>? vitals;
 
   final String id;
   final String patientId;
@@ -234,6 +249,18 @@ class Appointment {
       createdByLastName: cbl,
       updatedByFirstName: ubf,
       updatedByLastName: ubl,
+      hospitalNumber: patient is Map
+          ? _nullableText(patient['patientId'])
+          : null,
+      visitStage: _nullableText(json['visitStage']),
+      consultingRoomName: json['consultingRoom'] is Map
+          ? _nullableText((json['consultingRoom'] as Map)['name'])
+          : null,
+      visitEncounterId: _nullableText(json['visitEncounterId']),
+      queueInvoiceId: _nullableText(json['queueInvoiceId']),
+      vitals: json['vitals'] is Map
+          ? Map<String, dynamic>.from(json['vitals'] as Map)
+          : null,
     );
   }
 

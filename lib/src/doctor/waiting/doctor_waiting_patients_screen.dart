@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/errors/user_facing_error.dart';
 import 'package:helty/src/core/responsive.dart';
-import 'package:helty/src/core/utils/request_debouncer.dart';
 import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/core/widgets/patient_avatar.dart';
 import 'package:helty/src/doctor/widgets/start_encounter_dialog.dart';
@@ -34,8 +33,6 @@ class _DoctorWaitingPatientsScreenState
   final _encounterService = EncounterService();
   final _categoryService = ServiceCategoryService();
   final _searchCtrl = TextEditingController();
-  final RequestDebouncer _searchDebouncer = RequestDebouncer();
-  bool _searchPending = false;
 
   List<ServiceCategory> _categories = [];
   List<InvoiceByServiceCategoryRow> _patients = [];
@@ -55,7 +52,6 @@ class _DoctorWaitingPatientsScreenState
 
   @override
   void dispose() {
-    _searchDebouncer.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -89,36 +85,20 @@ class _DoctorWaitingPatientsScreenState
   }
 
   void _onSearchChanged(String _) {
-    setState(() => _searchPending = true);
-    _searchDebouncer.schedule(() {
-      if (!mounted) return;
-      final q = _searchCtrl.text.trim();
-      setState(() {
-        _searchPending = false;
-        _searchQuery = q;
-      });
-      _loadPatients();
-    });
+    if (!mounted) return;
+    setState(() => _searchQuery = _searchCtrl.text.trim());
+    _loadPatients();
   }
 
   void _onSearchSubmitted(String _) {
-    _searchDebouncer.flush(() {
-      if (!mounted) return;
-      setState(() {
-        _searchPending = false;
-        _searchQuery = _searchCtrl.text.trim();
-      });
-      _loadPatients();
-    });
+    if (!mounted) return;
+    setState(() => _searchQuery = _searchCtrl.text.trim());
+    _loadPatients();
   }
 
   void _clearSearch() {
-    _searchDebouncer.cancel();
     _searchCtrl.clear();
-    setState(() {
-      _searchPending = false;
-      _searchQuery = '';
-    });
+    setState(() => _searchQuery = '');
     _loadPatients();
   }
 
@@ -337,7 +317,7 @@ class _DoctorWaitingPatientsScreenState
                 hintText: 'Search by patient name or bill number…',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: SearchFieldBusySuffix(
-                  busy: _searchPending || _loading,
+                  busy: _loading,
                   hasText: _searchCtrl.text.isNotEmpty,
                   onClear: _clearSearch,
                 ),

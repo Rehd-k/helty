@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1134,8 +1132,6 @@ class _ServiceTable extends StatefulWidget {
 class _ServiceTableState extends State<_ServiceTable> {
   final _scrollCtrl = ScrollController();
   final _searchCtrl = TextEditingController();
-  Timer? _searchDebounce;
-
   List<ServiceModel> _rows = [];
   int _total = 0;
   int _pageIndex = 0;
@@ -1184,7 +1180,6 @@ class _ServiceTableState extends State<_ServiceTable> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     widget.refreshSignal.removeListener(_onParentRefresh);
     _scrollCtrl.dispose();
     _searchCtrl.dispose();
@@ -1254,12 +1249,9 @@ class _ServiceTableState extends State<_ServiceTable> {
   }
 
   void _scheduleSearchRefetch() {
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 450), () {
-      if (!mounted) return;
-      setState(() => _pageIndex = 0);
-      _fetchPage(silent: _rows.isNotEmpty);
-    });
+    if (!mounted) return;
+    setState(() => _pageIndex = 0);
+    _fetchPage(silent: _rows.isNotEmpty);
   }
 
   String _catName(ServiceModel s) {
@@ -1308,10 +1300,9 @@ class _ServiceTableState extends State<_ServiceTable> {
               hintText: 'Search by service name (server)',
               prefixIcon: const Icon(Icons.search, size: 22),
               suffixIcon: SearchFieldBusySuffix(
-                busy: (_searchDebounce?.isActive ?? false) || _fetching,
+                busy: _fetching,
                 hasText: _searchCtrl.text.isNotEmpty,
                 onClear: () {
-                  _searchDebounce?.cancel();
                   _searchCtrl.clear();
                   setState(() => _pageIndex = 0);
                   _fetchPage(silent: _rows.isNotEmpty);

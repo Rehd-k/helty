@@ -47,8 +47,6 @@ class _DoctorEncounterDiagnosisTabState
   bool _saving = false;
   bool _draftLoadScheduled = false;
   int _lastReloadGeneration = 0;
-  Timer? _searchDebounce;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -69,7 +67,6 @@ class _DoctorEncounterDiagnosisTabState
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _primarySearchCtrl.dispose();
     super.dispose();
   }
@@ -157,7 +154,6 @@ class _DoctorEncounterDiagnosisTabState
   }
 
   void _onPrimarySearchChanged(String v) {
-    _searchDebounce?.cancel();
     final query = v.trim();
     if (query.isEmpty) {
       setState(() {
@@ -170,10 +166,7 @@ class _DoctorEncounterDiagnosisTabState
       _searching = true;
       _searchResults = [];
     });
-    _searchDebounce = Timer(
-      const Duration(milliseconds: 300),
-      () => _runSearch(v),
-    );
+    _runSearch(v);
   }
 
   Future<void> _save() async {
@@ -602,11 +595,9 @@ class _AddSecondaryIcd10DialogState extends State<_AddSecondaryIcd10Dialog> {
   final _searchCtrl = TextEditingController();
   List<Icd10Model> _results = [];
   bool _searching = false;
-  Timer? _searchDebounce;
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -649,7 +640,6 @@ class _AddSecondaryIcd10DialogState extends State<_AddSecondaryIcd10Dialog> {
   }
 
   void _onSearchChanged(String v) {
-    _searchDebounce?.cancel();
     final query = v.trim();
     if (query.isEmpty) {
       setState(() {
@@ -662,10 +652,7 @@ class _AddSecondaryIcd10DialogState extends State<_AddSecondaryIcd10Dialog> {
       _searching = true;
       _results = [];
     });
-    _searchDebounce = Timer(
-      const Duration(milliseconds: 300),
-      () => _runSearch(v),
-    );
+    _runSearch(v);
   }
 
   @override

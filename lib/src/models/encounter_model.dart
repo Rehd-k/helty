@@ -203,7 +203,11 @@ class EncounterModel {
     return EncounterModel(
       id: str(json['id']),
       patientId: str(json['patientId']),
-      appointmentId: json['appointmentId']?.toString(),
+      appointmentId: json.containsKey('visitAppointment')
+          ? (json['visitAppointment'] is Map
+                ? (json['visitAppointment'] as Map)['id']?.toString()
+                : null)
+          : json['appointmentId']?.toString(),
       doctorId: doctorId,
       doctorDisplayName: doctorName,
       status: (json['status']?.toString()) ?? 'open',
@@ -235,16 +239,18 @@ class EncounterModel {
       primaryIcdDescription: json['primaryIcdDescription'] as String?,
       secondaryDiagnosesJson: json['secondaryDiagnosesJson'] as String?,
       proceduresJson: json['proceduresJson'] as String?,
-      followUpAppointmentId: json['followUpAppointmentId']?.toString(),
+      // `Encounter.appointmentId` points at the follow-up booked here.
+      followUpAppointmentId:
+          (json['followUpAppointmentId'] ?? json['appointmentId'])?.toString(),
       followUpAppointment: _parseFollowUpAppointment(json['followUpAppointment']),
       followUpDate: json['followUpDate'] as String?,
       followUpInstructions: json['followUpInstructions'] as String?,
       referral: json['referral'] as String?,
-      visitAppointment: json['appointment'] is Map
-          ? Appointment.fromJson(
-              Map<String, dynamic>.from(json['appointment'] as Map),
-            )
-          : null,
+      visitAppointment: _parseFollowUpAppointment(
+        json.containsKey('visitAppointment')
+            ? json['visitAppointment']
+            : json['appointment'],
+      ),
       linkedDiagnoses: _parseLinkedDiagnoses(json['diagnoses']),
       specialtyModules: _parseSpecialtyModules(json['specialtyModules']),
       clinicalSections: _parseClinicalSections(json['clinicalSections']),

@@ -206,6 +206,12 @@ List<MenuItem> get bills => [
     icon: Icons.list_outlined,
     route: TransactionsRoute(),
   ),
+  MenuItem(
+    color: DepartmentColors.billing,
+    label: 'Credit',
+    icon: Icons.account_balance_wallet_outlined,
+    route: CreditDepositsRoute(),
+  ),
   if (_isHospitalProduct)
     MenuItem(
       color: DepartmentColors.billing,

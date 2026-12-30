@@ -70,7 +70,6 @@ class _PurchasesUsageHistoryScreenState
   int _total = 0;
   bool _loading = true;
   String _error = '';
-  Timer? _debounce;
   int _requestId = 0;
 
   int _summaryGeneration = 0;
@@ -94,7 +93,6 @@ class _PurchasesUsageHistoryScreenState
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _patientCtrl.dispose();
     _tableVerticalScrollController.dispose();
     super.dispose();
@@ -116,12 +114,9 @@ class _PurchasesUsageHistoryScreenState
   }
 
   void _onPatientFilterChanged() {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () {
-      _page = 1;
-      _syncQueryState();
-      _fetchHistory();
-    });
+    _page = 1;
+    _syncQueryState();
+    _fetchHistory();
   }
 
   PurchaseUsageHistoryQuery _buildQuery({required int skip}) =>
@@ -453,7 +448,7 @@ class _PurchasesUsageHistoryScreenState
                     border: const OutlineInputBorder(),
                     isDense: true,
                     suffixIcon: SearchFieldBusySuffix(
-                      busy: (_debounce?.isActive ?? false) || _loading,
+                      busy: _loading,
                       hasText: _patientCtrl.text.isNotEmpty,
                     ),
                   ),
@@ -864,22 +859,17 @@ class _PurchaseItemPickerSheet extends StatefulWidget {
 class _PurchaseItemPickerSheetState extends State<_PurchaseItemPickerSheet> {
   final TextEditingController _searchCtrl = TextEditingController();
   final List<PurchaseItem> _items = [];
-  Timer? _debounce;
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
     _load();
-    _searchCtrl.addListener(() {
-      _debounce?.cancel();
-      _debounce = Timer(const Duration(milliseconds: 300), _load);
-    });
+    _searchCtrl.addListener(_load);
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -930,7 +920,7 @@ class _PurchaseItemPickerSheetState extends State<_PurchaseItemPickerSheet> {
                 prefixIcon: const Icon(Icons.search),
                 border: const OutlineInputBorder(),
                 suffixIcon: SearchFieldBusySuffix(
-                  busy: (_debounce?.isActive ?? false) || _loading,
+                  busy: _loading,
                   hasText: _searchCtrl.text.isNotEmpty,
                 ),
               ),

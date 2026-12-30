@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -22,9 +20,6 @@ class FamilyLinksScreen extends ConsumerStatefulWidget {
 class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
   final _parentSearchCtrl = TextEditingController();
   final _childSearchCtrl = TextEditingController();
-  Timer? _parentDebounce;
-  Timer? _childDebounce;
-
   Patient? _parent;
   List<Patient> _parentResults = [];
   List<Patient> _childResults = [];
@@ -41,8 +36,6 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
 
   @override
   void dispose() {
-    _parentDebounce?.cancel();
-    _childDebounce?.cancel();
     _parentSearchCtrl.dispose();
     _childSearchCtrl.dispose();
     super.dispose();
@@ -71,17 +64,11 @@ class _FamilyLinksScreenState extends ConsumerState<FamilyLinksScreen> {
   }
 
   void _onParentSearchChanged(String query) {
-    _parentDebounce?.cancel();
-    _parentDebounce = Timer(const Duration(milliseconds: 350), () {
-      _runParentSearch(query);
-    });
+    _runParentSearch(query);
   }
 
   void _onChildSearchChanged(String query) {
-    _childDebounce?.cancel();
-    _childDebounce = Timer(const Duration(milliseconds: 350), () {
-      _runChildSearch(query);
-    });
+    _runChildSearch(query);
   }
 
   Future<void> _runParentSearch(String query) async {

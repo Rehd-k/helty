@@ -799,24 +799,6 @@ class TheatreRoomsResponse {
   }
 }
 
-/// Category names accepted for surgery service picker (per API spec).
-const kSurgeryServiceCategoryNames = {
-  'Surgical Procedures',
-  'General Procedures',
-  'Cardiology Procedures',
-  'Orthopaedics',
-  'Therapy & Rehabilitation',
-  'Physiotherapy',
-};
-
-bool isSurgeryServiceCategoryName(String name) {
-  final normalized = name.trim();
-  for (final c in kSurgeryServiceCategoryNames) {
-    if (c.toLowerCase() == normalized.toLowerCase()) return true;
-  }
-  return false;
-}
-
 int _toInt(dynamic value, int fallback) {
   if (value is int) return value;
   if (value == null) return fallback;

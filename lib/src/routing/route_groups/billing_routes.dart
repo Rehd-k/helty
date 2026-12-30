@@ -33,14 +33,12 @@ List<AutoRoute> billingRoutes({
     page: ClinicalPackageManagementRoute.page,
     guards: const [ProductModuleGuard()],
   ),
+  AutoRoute(page: TransactionsRoute.page, guards: const [ProductModuleGuard()]),
   AutoRoute(
-    page: TransactionsRoute.page,
+    page: CreditDepositsRoute.page,
     guards: const [ProductModuleGuard()],
   ),
-  AutoRoute(
-    page: SystemSetupRoute.page,
-    guards: const [ProductModuleGuard()],
-  ),
+  AutoRoute(page: SystemSetupRoute.page, guards: const [ProductModuleGuard()]),
   AutoRoute(
     page: BankManagementRoute.page,
     guards: const [ProductModuleGuard()],
@@ -65,18 +63,9 @@ List<AutoRoute> billingRoutes({
     page: RenderServiceRoute.page,
     guards: const [ProductModuleGuard()],
   ),
-  AutoRoute(
-    page: ViewServiceRoute.page,
-    guards: const [ProductModuleGuard()],
-  ),
-  AutoRoute(
-    page: AddServiceRoute.page,
-    guards: const [ProductModuleGuard()],
-  ),
-  AutoRoute(
-    page: AddCategoryRoute.page,
-    guards: const [ProductModuleGuard()],
-  ),
+  AutoRoute(page: ViewServiceRoute.page, guards: const [ProductModuleGuard()]),
+  AutoRoute(page: AddServiceRoute.page, guards: const [ProductModuleGuard()]),
+  AutoRoute(page: AddCategoryRoute.page, guards: const [ProductModuleGuard()]),
   AutoRoute(
     page: AddDepartmentRoute.page,
     guards: const [ProductModuleGuard()],

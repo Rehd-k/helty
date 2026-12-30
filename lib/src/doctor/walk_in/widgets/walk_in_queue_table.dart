@@ -172,6 +172,14 @@ class WalkInPatientIdentity extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              if (waiting.appointment != null)
+                WalkInEllipsisText(
+                  text: waiting.appointment!.label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               if (mrn.isNotEmpty)
                 WalkInEllipsisText(
                   text: 'MRN: $mrn',

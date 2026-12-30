@@ -7,6 +7,7 @@ import 'package:helty/src/nurses/inpatients/widgets/section_card.dart';
 import 'package:helty/src/doctor/encounter/doctor_encounter_view_screen.dart';
 import 'package:helty/src/doctor/encounter/encounter_amend_helper.dart';
 import 'package:helty/src/doctor/encounter/encounter_tab_reload.dart';
+import 'package:helty/src/helper/app_timezone.dart';
 import 'package:helty/src/helper/date.formatter.dart';
 import 'package:helty/src/doctor/encounter/widgets/encounter_tab_scroll_shell.dart';
 import 'package:helty/src/providers/auth_provider.dart';
@@ -82,7 +83,7 @@ class _DoctorEncounterFollowUpTabState
         }
         if (appt != null) {
           _followUpAppointmentId = appt.id;
-          _followUpDate = appt.appointmentDate.toLocal();
+          _followUpDate = AppTimezone.toLocal(appt.appointmentDate);
           _instructionsCtrl.text = appt.notes ?? '';
           _referralCtrl.text = appt.referral ?? '';
         } else {

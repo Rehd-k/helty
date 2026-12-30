@@ -69,16 +69,10 @@ class _EncounterSpecialtyFormsPanelState
   String? _selectedCompositeKey;
   final Map<String, Map<String, dynamic>> _drafts = {};
   final Map<String, int> _schemaVersions = {};
-  Timer? _debounce;
   bool _saving = false;
   String? _lastSaveMessage;
   bool _didPickInitialSection = false;
 
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
 
   String _composite(String specialty, String sectionKey) =>
       '$specialty::$sectionKey';
@@ -149,49 +143,46 @@ class _EncounterSpecialtyFormsPanelState
     }
   }
 
-  void _scheduleSave(
+  Future<void> _scheduleSave(
     BuildContext context,
     String encounterId,
     String specialty,
     String sectionKey,
-  ) {
+  ) async {
     if (widget.readOnly) return;
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 750), () async {
-      final ck = _composite(specialty, sectionKey);
-      final data = _drafts[ck];
-      if (data == null) return;
-      setState(() {
-        _saving = true;
-        _lastSaveMessage = null;
-      });
-      try {
-        final row = await _svc.upsertSection(
-          encounterId,
-          specialty,
-          sectionKey,
-          data,
-          schemaVersion: _schemaVersions[ck] ?? 1,
-          editReason: widget.editReason,
-        );
-        _schemaVersions[ck] = row.schemaVersion;
-        if (mounted) {
-          setState(() {
-            _saving = false;
-            _lastSaveMessage = 'Saved';
-          });
-        }
-      } catch (e) {
-        if (!mounted || !context.mounted) return;
+    final ck = _composite(specialty, sectionKey);
+    final data = _drafts[ck];
+    if (data == null) return;
+    setState(() {
+      _saving = true;
+      _lastSaveMessage = null;
+    });
+    try {
+      final row = await _svc.upsertSection(
+        encounterId,
+        specialty,
+        sectionKey,
+        data,
+        schemaVersion: _schemaVersions[ck] ?? 1,
+        editReason: widget.editReason,
+      );
+      _schemaVersions[ck] = row.schemaVersion;
+      if (mounted) {
         setState(() {
           _saving = false;
-          _lastSaveMessage = 'Save failed';
+          _lastSaveMessage = 'Saved';
         });
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Save failed: $e')));
       }
-    });
+    } catch (e) {
+      if (!mounted || !context.mounted) return;
+      setState(() {
+        _saving = false;
+        _lastSaveMessage = 'Save failed';
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Save failed: $e')));
+    }
   }
 
   @override
@@ -520,7 +511,9 @@ class _EncounterSpecialtyFormsPanelState
                   _drafts[ck] = next;
                   _lastSaveMessage = null;
                 });
-                _scheduleSave(context, encounterId, specialty, sectionKey);
+                unawaited(
+                  _scheduleSave(context, encounterId, specialty, sectionKey),
+                );
               },
       ),
     );

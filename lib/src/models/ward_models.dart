@@ -1,7 +1,18 @@
 import 'package:helty/src/core/utils/api_decimal.dart';
 import 'package:helty/src/core/utils/patient_initials.dart';
 
-enum WardType { general, private, icu, maternity, paediatric, surgical }
+enum WardType {
+  general('General'),
+  private('Private'),
+  icu('ICU'),
+  maternity('Maternity'),
+  paediatric('Paediatric'),
+  surgical('Surgical'),
+  isolation('Isolation');
+
+  const WardType(this.label);
+  final String label;
+}
 
 WardType _wardTypeFromJson(String? value) {
   if (value == null) return WardType.general;
@@ -19,6 +30,8 @@ WardType _wardTypeFromJson(String? value) {
       return WardType.paediatric;
     case 'SURGICAL':
       return WardType.surgical;
+    case 'ISOLATION':
+      return WardType.isolation;
     default:
       return WardType.general;
   }
@@ -38,6 +51,8 @@ String wardTypeToJson(WardType type) {
       return 'PAEDIATRIC';
     case WardType.surgical:
       return 'SURGICAL';
+    case WardType.isolation:
+      return 'ISOLATION';
   }
 }
 

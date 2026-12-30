@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:helty/src/app/product_definition.dart';
 import 'package:helty/src/app/product_environment.dart';
 import 'package:helty/src/core/responsive.dart';
-import 'package:helty/src/core/utils/request_debouncer.dart';
 import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/helper/theme.dart';
 import 'package:helty/src/services/api_service.dart';
@@ -40,9 +39,7 @@ class SelectUser extends StatefulWidget {
 
 class _SelectUserState extends State<SelectUser> {
   final TextEditingController _searchCtrl = TextEditingController();
-  final RequestDebouncer _searchDebouncer = RequestDebouncer();
   final ApiService apiService = ApiService();
-  bool _searchPending = false;
   bool _searchLoading = false;
 
   final TextEditingController firstName = TextEditingController();
@@ -161,12 +158,8 @@ class _SelectUserState extends State<SelectUser> {
     );
   }
 
-  @override
   Future<void> _runSearch(String query) async {
-    setState(() {
-      _searchPending = false;
-      _searchLoading = true;
-    });
+    setState(() => _searchLoading = true);
     try {
       await widget.onSearch(query);
     } finally {
@@ -175,36 +168,22 @@ class _SelectUserState extends State<SelectUser> {
   }
 
   void _onSearchChanged(String val) {
-    setState(() {
-      _isSearching = val.isNotEmpty;
-      _searchPending = true;
-    });
-    _searchDebouncer.schedule(() {
-      if (!mounted) return;
-      _runSearch(val);
-    });
+    setState(() => _isSearching = val.isNotEmpty);
+    _runSearch(val);
   }
 
   void _submitSearch(String val) {
-    _searchDebouncer.flush(() {
-      if (!mounted) return;
-      _runSearch(val);
-    });
+    _runSearch(val);
   }
 
   void _clearSearch() {
-    _searchDebouncer.cancel();
     _searchCtrl.clear();
-    setState(() {
-      _isSearching = false;
-      _searchPending = false;
-    });
+    setState(() => _isSearching = false);
     _runSearch('');
   }
 
   @override
   void dispose() {
-    _searchDebouncer.dispose();
     _searchCtrl.dispose();
     firstName.dispose();
     surname.dispose();
@@ -321,7 +300,7 @@ class _SelectUserState extends State<SelectUser> {
               hintText: "Name, ID, or Phone number...",
               prefixIcon: const Icon(Icons.search),
               suffixIcon: SearchFieldBusySuffix(
-                busy: _searchPending || _searchLoading,
+                busy: _searchLoading,
                 hasText: _searchCtrl.text.isNotEmpty,
                 onClear: _clearSearch,
                 idle: IconButton(

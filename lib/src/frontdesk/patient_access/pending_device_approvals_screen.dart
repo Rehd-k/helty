@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -25,8 +23,6 @@ class PendingDeviceApprovalsScreen extends ConsumerStatefulWidget {
 class _PendingDeviceApprovalsScreenState
     extends ConsumerState<PendingDeviceApprovalsScreen> {
   final _searchCtrl = TextEditingController();
-  Timer? _debounce;
-
   List<PatientDeviceRow> _items = [];
   int _page = 1;
   int _total = 0;
@@ -46,16 +42,12 @@ class _PendingDeviceApprovalsScreenState
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
 
   void _onSearchChanged(String _) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () {
-      _load(reset: true);
-    });
+    _load(reset: true);
   }
 
   Future<void> _load({required bool reset}) async {
@@ -239,7 +231,7 @@ class _PendingDeviceApprovalsScreenState
                 prefixIcon: const Icon(Icons.search),
                 border: const OutlineInputBorder(),
                 suffixIcon: SearchFieldBusySuffix(
-                  busy: (_debounce?.isActive ?? false) || _loading,
+                  busy: _loading,
                   hasText: _searchCtrl.text.isNotEmpty,
                 ),
               ),

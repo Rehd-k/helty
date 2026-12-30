@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/core/errors/user_facing_error.dart';
-import 'package:helty/src/core/utils/request_debouncer.dart';
+import 'package:helty/src/core/utils/search_request_gate.dart';
 import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 
 import 'patient_model.dart';
@@ -314,16 +314,13 @@ class MergePatientSearchPicker extends StatefulWidget {
 
 class _MergePatientSearchPickerState extends State<MergePatientSearchPicker> {
   final _controller = TextEditingController();
-  final RequestDebouncer _debouncer = RequestDebouncer();
   final SearchRequestGate _gate = SearchRequestGate();
   List<Patient> _results = const [];
   bool _loading = false;
-  bool _pending = false;
   String? _error;
 
   @override
   void dispose() {
-    _debouncer.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -336,13 +333,11 @@ class _MergePatientSearchPickerState extends State<MergePatientSearchPicker> {
         _results = const [];
         _error = null;
         _loading = false;
-        _pending = false;
       });
       return;
     }
     setState(() {
       _loading = true;
-      _pending = false;
       _error = null;
     });
     try {
@@ -393,17 +388,14 @@ class _MergePatientSearchPickerState extends State<MergePatientSearchPicker> {
             hintText: 'Search name or patient ID',
             border: const OutlineInputBorder(),
             suffixIcon: SearchFieldBusySuffix(
-              busy: _pending || _loading,
+              busy: _loading,
               hasText: _controller.text.isNotEmpty,
               onClear: () {
-                _debouncer.cancel();
                 _controller.clear();
                 _runSearch('');
               },
               idle: IconButton(
-                onPressed: () => _debouncer.flush(
-                  () => _runSearch(_controller.text),
-                ),
+                onPressed: () => _runSearch(_controller.text),
                 icon: const Icon(Icons.search),
               ),
             ),
@@ -411,17 +403,12 @@ class _MergePatientSearchPickerState extends State<MergePatientSearchPicker> {
           textInputAction: TextInputAction.search,
           onChanged: (v) {
             if (v.trim().length < 2) {
-              _debouncer.cancel();
-              setState(() => _pending = false);
+              _runSearch('');
               return;
             }
-            setState(() => _pending = true);
-            _debouncer.schedule(() {
-              if (!mounted) return;
-              _runSearch(v);
-            });
+            _runSearch(v);
           },
-          onSubmitted: (v) => _debouncer.flush(() => _runSearch(v)),
+          onSubmitted: _runSearch,
         ),
         if (_error != null) ...[
           const SizedBox(height: 8),

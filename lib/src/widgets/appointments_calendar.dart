@@ -15,7 +15,25 @@ class AppointmentsCalendarCard extends StatefulWidget {
     this.footer,
     this.appointmentService,
     this.onDaySelected,
+    this.staffId,
+    this.includeUnassigned = false,
+    this.openSheetOnSelect = true,
+    this.selectedDay,
+    this.refreshToken = 0,
   });
+
+  /// Limits counts to this doctor's appointments.
+  final String? staffId;
+  final bool includeUnassigned;
+
+  /// When false, selecting a day only calls [onDaySelected].
+  final bool openSheetOnSelect;
+
+  /// Day highlighted by the parent, when it controls the selection.
+  final DateTime? selectedDay;
+
+  /// Changing this value reloads the counts.
+  final int refreshToken;
 
   /// Optional caption under the month grid (e.g. today's total).
   final Widget? footer;
@@ -38,6 +56,26 @@ class _AppointmentsCalendarCardState extends State<AppointmentsCalendarCard> {
   final Set<String> _calendarMonthsLoaded = {};
   int _calendarLoadsInFlight = 0;
   bool _loadingCalendarCounts = false;
+  int _generation = 0;
+
+  @override
+  void didUpdateWidget(covariant AppointmentsCalendarCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final selected = widget.selectedDay;
+    if (selected != null && !isSameDay(selected, oldWidget.selectedDay)) {
+      _selectedDay = selected;
+      if (!isSameDay(selected, _focusedDay)) _focusedDay = selected;
+      _ensureCalendarCountsForMonth(_focusedDay);
+    }
+    if (oldWidget.staffId != widget.staffId ||
+        oldWidget.includeUnassigned != widget.includeUnassigned ||
+        oldWidget.refreshToken != widget.refreshToken) {
+      _generation++;
+      _calendarCounts.clear();
+      _calendarMonthsLoaded.clear();
+      _ensureCalendarCountsForMonth(_focusedDay);
+    }
+  }
 
   static DateTime _calendarDateKey(DateTime d) =>
       DateTime(d.year, d.month, d.day);
@@ -48,6 +86,7 @@ class _AppointmentsCalendarCardState extends State<AppointmentsCalendarCard> {
   void initState() {
     super.initState();
     _service = widget.appointmentService ?? AppointmentService();
+    if (widget.selectedDay != null) _focusedDay = widget.selectedDay!;
     _selectedDay = _focusedDay;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _ensureCalendarCountsForMonth(_focusedDay);
@@ -60,6 +99,7 @@ class _AppointmentsCalendarCardState extends State<AppointmentsCalendarCard> {
   Future<void> _ensureCalendarCountsForMonth(DateTime month) async {
     final key = _calendarMonthKey(month);
     if (_calendarMonthsLoaded.contains(key)) return;
+    final generation = _generation;
 
     _calendarLoadsInFlight++;
     if (_calendarLoadsInFlight == 1 && mounted) {
@@ -72,8 +112,10 @@ class _AppointmentsCalendarCardState extends State<AppointmentsCalendarCard> {
       final counts = await _service.getCalendarCounts(
         fromDate: start,
         toDate: end,
+        staffId: widget.staffId,
+        includeUnassigned: widget.includeUnassigned,
       );
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _calendarCounts.addAll(counts);
         _calendarMonthsLoaded.add(key);
@@ -231,7 +273,9 @@ class _AppointmentsCalendarCardState extends State<AppointmentsCalendarCard> {
                 _focusedDay = focusedDay;
               });
               widget.onDaySelected?.call(selectedDay);
-              _openDayAppointmentsSheet(selectedDay);
+              if (widget.openSheetOnSelect) {
+                _openDayAppointmentsSheet(selectedDay);
+              }
             },
             onPageChanged: (focusedDay) {
               setState(() {

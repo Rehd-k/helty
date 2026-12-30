@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -30,7 +28,6 @@ class _NewAppointmentPageState extends State<NewAppointmentScreen> {
   final TextEditingController _patientQueryController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
 
-  Timer? _patientDebounce;
   List<Patient> _patientHits = [];
   bool _patientLoading = false;
 
@@ -55,7 +52,6 @@ class _NewAppointmentPageState extends State<NewAppointmentScreen> {
 
   @override
   void dispose() {
-    _patientDebounce?.cancel();
     _patientQueryController.removeListener(_onPatientQueryChanged);
     _patientQueryController.dispose();
     _notesController.dispose();
@@ -63,16 +59,12 @@ class _NewAppointmentPageState extends State<NewAppointmentScreen> {
   }
 
   void _onPatientQueryChanged() {
-    _patientDebounce?.cancel();
     final q = _patientQueryController.text.trim();
     if (q.length < 2) {
       setState(() => _patientHits = []);
       return;
     }
-    _patientDebounce = Timer(
-      const Duration(milliseconds: 400),
-      _runPatientSearch,
-    );
+    _runPatientSearch();
   }
 
   Future<void> _runPatientSearch() async {
@@ -109,10 +101,13 @@ class _NewAppointmentPageState extends State<NewAppointmentScreen> {
         page: 1,
         limit: 250,
         isActive: true,
+        accountType: AccountType.physician,
       );
       if (!mounted) return;
       setState(() {
-        _doctors = list;
+        _doctors = list
+            .where((s) => s.accountType == AccountType.physician)
+            .toList();
         _loadingDoctors = false;
       });
     } catch (e) {
@@ -168,7 +163,7 @@ class _NewAppointmentPageState extends State<NewAppointmentScreen> {
       final created = await _appointmentService.createAppointment(
         patientId: _selectedPatient!.id!,
         staffId: _selectedDoctor!.id,
-        appointmentDate: dt.toUtc(),
+        appointmentDate: dt,
         notes: _notesController.text.trim().isEmpty
             ? null
             : _notesController.text.trim(),
@@ -365,7 +360,7 @@ class _NewAppointmentPageState extends State<NewAppointmentScreen> {
               hintText: 'Type at least 2 letters to search…',
               prefixIcon: const Icon(Icons.search_rounded, size: 22),
               suffixIcon: SearchFieldBusySuffix(
-                busy: (_patientDebounce?.isActive ?? false) || _patientLoading,
+                busy: _patientLoading,
                 hasText: _patientQueryController.text.isNotEmpty,
               ),
               filled: true,

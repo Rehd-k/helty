@@ -211,10 +211,13 @@ class EncounterService {
     required String doctorId,
     String? invoiceId,
     String? visitType,
+    String? appointmentId,
   }) async {
     final body = <String, dynamic>{
       'patientId': patientId,
       'doctorId': doctorId,
+      if (appointmentId != null && appointmentId.isNotEmpty)
+        'appointmentId': appointmentId,
       if (invoiceId != null && invoiceId.isNotEmpty) 'invoiceId': invoiceId,
       if (visitType != null && visitType.isNotEmpty) 'visitType': visitType,
     };
@@ -384,10 +387,8 @@ class EncounterService {
       await apptSvc.updateAppointment(
         followUpAppointmentId,
         appointmentDate: followUpDate,
-        status: 'SCHEDULED',
         notes: notes,
         referral: referral,
-        staffId: staffId,
         updatedById: updatedById,
       );
       return await getById(encounterId) ??

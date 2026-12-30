@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:auto_route/auto_route.dart';
@@ -66,8 +65,6 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
   bool _loading = true; // cleared when FromToDateFilter triggers first load
   bool _hasMore = false;
   int _loadSeq = 0;
-  Timer? _searchDebounce;
-
   // --- FORM CONTROLLERS ---
   final _sysCtrl = TextEditingController();
   final _diaCtrl = TextEditingController();
@@ -90,7 +87,6 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     _sysCtrl.dispose();
     _diaCtrl.dispose();
@@ -105,20 +101,15 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
   }
 
   void _onSearchChanged(String _) {
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
-      if (!mounted) return;
-      _loadPage(reset: true);
-    });
+    if (!mounted) return;
+    _loadPage(reset: true);
   }
 
   void _onSearchSubmitted(String _) {
-    _searchDebounce?.cancel();
     _loadPage(reset: true);
   }
 
   void _clearSearch() {
-    _searchDebounce?.cancel();
     if (_searchCtrl.text.isEmpty) return;
     _searchCtrl.clear();
     _loadPage(reset: true);
@@ -168,8 +159,6 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
     if (page < 0) return;
     if (page > _currentPage && !_canGoNext) return;
     if (page < _currentPage && !_canGoPrev) return;
-    // Don't let a pending search debounce reset the page after we navigate.
-    _searchDebounce?.cancel();
     await _loadPage(page: page);
   }
 
@@ -436,7 +425,7 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
           color: colorScheme.onSurfaceVariant,
         ),
         suffixIcon: SearchFieldBusySuffix(
-          busy: (_searchDebounce?.isActive ?? false) || _loading,
+          busy: _loading,
           hasText: _searchCtrl.text.isNotEmpty,
           onClear: _clearSearch,
         ),
@@ -1071,10 +1060,23 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
 
                                             Expanded(
                                               flex: 3,
-                                              child: _consultationCell(
-                                                consultation,
-                                                waiting
-                                                    .primaryConsultationCredit,
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  if (waiting.appointment !=
+                                                      null)
+                                                    _appointmentLabel(
+                                                      waiting.appointment!,
+                                                      colorScheme,
+                                                    ),
+                                                  _consultationCell(
+                                                    consultation,
+                                                    waiting
+                                                        .primaryConsultationCredit,
+                                                  ),
+                                                ],
                                               ),
                                             ),
                                             Expanded(
@@ -1373,6 +1375,22 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
     return Material(color: colorScheme.surface, child: child);
   }
 
+  Widget _appointmentLabel(QueuedAppointment appt, ColorScheme colorScheme) {
+    return Tooltip(
+      message: appt.label,
+      child: Text(
+        appt.label,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: colorScheme.primary,
+        ),
+      ),
+    );
+  }
+
   Widget _buildVitalsSidePane(ColorScheme colorScheme) {
     if (_selectedPatient == null) {
       return Container(
@@ -1506,6 +1524,11 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
                             color: colorScheme.onSurfaceVariant,
                           ),
                         ),
+                        if (waiting.appointment != null)
+                          _appointmentLabel(
+                            waiting.appointment!,
+                            colorScheme,
+                          ),
                       ],
                     ),
                   ),
@@ -1565,6 +1588,11 @@ class _WaitingPatientsScreenState extends ConsumerState<WaitingPatientsScreen> {
                             color: colorScheme.onSurfaceVariant,
                           ),
                         ),
+                        if (waiting.appointment != null)
+                          _appointmentLabel(
+                            waiting.appointment!,
+                            colorScheme,
+                          ),
                       ],
                     ),
                   ),

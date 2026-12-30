@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:helty/src/models/discount_policy_models.dart';
 import 'package:helty/src/models/service_model.dart';
+import '../billings/wallet_deposit_models.dart';
 import '../models/invoice.dart';
 import '../models/invoice_billing_models.dart';
 import '../models/invoice_by_service_category_row.dart';
@@ -793,6 +794,41 @@ class InvoiceService {
       }
       throw Exception(
         'Failed to load payment detail: ${_dioMessage(e, 'Unknown error')}',
+      );
+    }
+  }
+
+  Future<WalletDepositListResult> listWalletDeposits({
+    String? q,
+    DateTime? fromDate,
+    DateTime? toDate,
+    int skip = 0,
+    int take = 500,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '/invoices/wallet-deposits',
+        queryParameters: {
+          if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+          if (fromDate != null) 'fromDate': fromDate.toIso8601String(),
+          if (toDate != null) 'toDate': toDate.toIso8601String(),
+          'skip': skip,
+          'take': take,
+        },
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        return WalletDepositListResult.fromJson(data);
+      }
+      if (data is Map) {
+        return WalletDepositListResult.fromJson(
+          Map<String, dynamic>.from(data),
+        );
+      }
+      throw Exception('Unexpected wallet deposits response');
+    } on DioException catch (e) {
+      throw Exception(
+        'Failed to load wallet deposits: ${_dioMessage(e, 'Unknown error')}',
       );
     }
   }

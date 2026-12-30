@@ -18,6 +18,9 @@ class ChargeItem {
   final String description;
   final double amount;
   final DateTime date;
+
+  /// Closed recurring stay end date, when every usage segment has ended.
+  final DateTime? dateEnd;
   final ChargeCategory category;
   final int quantity;
 
@@ -36,6 +39,7 @@ class ChargeItem {
     required this.description,
     required this.amount,
     required this.date,
+    this.dateEnd,
     required this.category,
     this.quantity = 1,
     this.lineTotal = 0,
@@ -57,6 +61,25 @@ class ChargeItem {
 
   bool get isLineFullyPaid =>
       lineAmountDue <= 0.001 || paymentProgress >= 0.999;
+
+  /// `DD/MM/YYYY`, or a start–end range for a closed recurring stay.
+  String get printDateLabel {
+    final start = _formatChargeDate(date);
+    final end = dateEnd;
+    if (end == null) return start;
+    if (end.year == date.year &&
+        end.month == date.month &&
+        end.day == date.day) {
+      return start;
+    }
+    return '$start – ${_formatChargeDate(end)}';
+  }
+}
+
+String _formatChargeDate(DateTime date) {
+  return '${date.day.toString().padLeft(2, '0')}/'
+      '${date.month.toString().padLeft(2, '0')}/'
+      '${date.year}';
 }
 
 String chargeCategoryLabel(ChargeCategory category) {
@@ -105,17 +128,50 @@ List<ChargeItem> chargesFromBillingDetail(BillingInvoiceDetail? inv) {
 
   return [
     for (final item in inv.invoiceItems)
-      ChargeItem(
-        id: '${inv.id}-${item.id}',
-        invoiceLineItemId: item.id,
-        description: item.displayLabel,
-        amount: item.unitPrice,
-        quantity: item.quantity,
-        date: item.createdAtLocal ?? item.createdAt ?? created,
-        category: chargeCategoryForBillingItem(item),
-        lineTotal: item.lineTotal,
-        amountPaid: item.lineItemAmountPaid,
-        lineAmountDue: item.lineAmountDue,
-      ),
+      _chargeFromBillingItem(inv.id, item, created),
   ];
+}
+
+ChargeItem _chargeFromBillingItem(
+  String invoiceId,
+  BillingInvoiceItem item,
+  DateTime fallbackCreated,
+) {
+  final billedAt = item.createdAtLocal ?? item.createdAt ?? fallbackCreated;
+  DateTime date = billedAt;
+  DateTime? dateEnd;
+  if (item.isRecurringDaily) {
+    final starts =
+        item.usageSegments
+            .where((s) => s.startAt != null)
+            .map((s) => s.startAt!.toLocal())
+            .toList()
+          ..sort();
+    if (starts.isNotEmpty) {
+      date = starts.first;
+      final stillRunning = item.usageSegments.any((s) => s.isActive);
+      if (!stillRunning) {
+        final ends =
+            item.usageSegments
+                .where((s) => s.endAt != null)
+                .map((s) => s.endAt!.toLocal())
+                .toList()
+              ..sort();
+        if (ends.isNotEmpty) dateEnd = ends.last;
+      }
+    }
+  }
+  return ChargeItem(
+    id: '$invoiceId-${item.id}',
+    invoiceLineItemId: item.id,
+    description: item.displayLabel,
+    amount: item.unitPrice,
+    quantity: item.quantity,
+    date: date,
+    dateEnd: dateEnd,
+    category: chargeCategoryForBillingItem(item),
+    lineTotal: item.lineTotal,
+    amountPaid: item.lineItemAmountPaid,
+    lineAmountDue: item.lineAmountDue,
+  );
 }

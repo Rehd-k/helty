@@ -36,6 +36,7 @@ const Map<String, AppModule> _routeModules = {
   'DiscountPolicyManagementRoute': AppModule.billing,
   'ClinicalPackageManagementRoute': AppModule.billing,
   'TransactionsRoute': AppModule.billing,
+  'CreditDepositsRoute': AppModule.billing,
   'SystemSetupRoute': AppModule.billing,
   'BankManagementRoute': AppModule.billing,
   'ConsultingRoomsRoute': AppModule.billing,

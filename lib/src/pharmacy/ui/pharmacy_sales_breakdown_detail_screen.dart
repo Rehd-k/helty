@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,8 +45,6 @@ class _PharmacySalesBreakdownDetailScreenState
     extends ConsumerState<PharmacySalesBreakdownDetailScreen> {
   final PharmacyReportsService _service = PharmacyReportsService();
   final TextEditingController _searchCtrl = TextEditingController();
-  Timer? _debounce;
-
   static const int _pageSize = 50;
 
   bool _loading = true;
@@ -64,7 +60,6 @@ class _PharmacySalesBreakdownDetailScreenState
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -99,11 +94,8 @@ class _PharmacySalesBreakdownDetailScreenState
   }
 
   void _onSearchChanged(String _) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), () {
-      _skip = 0;
-      _fetch();
-    });
+    _skip = 0;
+    _fetch();
   }
 
   NumberFormat get _money =>
@@ -165,7 +157,7 @@ class _PharmacySalesBreakdownDetailScreenState
                   iconColor: PharmacyAccent.indigo,
                 ).copyWith(
                   suffixIcon: SearchFieldBusySuffix(
-                    busy: (_debounce?.isActive ?? false) || _loading,
+                    busy: _loading,
                     hasText: _searchCtrl.text.isNotEmpty,
                   ),
                 ),

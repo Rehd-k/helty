@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -78,8 +76,6 @@ class _DispenseScreenState extends ConsumerState<DispenseScreen> {
   final PharmacyApiService _drugService = PharmacyApiService();
   final WardService _wardService = WardService();
   final TextEditingController _searchController = TextEditingController();
-  Timer? _searchDebounce;
-
   List<Ward> _wards = [];
 
   /// When set, overrides automatic ward-based pricing.
@@ -153,10 +149,7 @@ class _DispenseScreenState extends ConsumerState<DispenseScreen> {
   }
 
   void _onSearchChanged(String value) {
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
-      _loadDrugs();
-    });
+    _loadDrugs();
   }
 
   void addToCart(Drug drug, double unitPrice, int maxQuantity) {
@@ -344,7 +337,6 @@ class _DispenseScreenState extends ConsumerState<DispenseScreen> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -621,7 +613,7 @@ class _DispenseScreenState extends ConsumerState<DispenseScreen> {
             hintText: 'Scan barcode or search medicine...',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: SearchFieldBusySuffix(
-              busy: (_searchDebounce?.isActive ?? false) || _loading,
+              busy: _loading,
               hasText: _searchController.text.isNotEmpty,
             ),
             filled: true,

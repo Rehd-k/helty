@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/src/core/errors/app_exception.dart';
@@ -40,8 +38,6 @@ class _TheatreAddConsumableSheetState
   final _searchCtrl = TextEditingController();
   final _qtyCtrl = TextEditingController(text: '1');
   final _priceCtrl = TextEditingController(text: '0');
-  Timer? _debounce;
-
   List<Consumable> _hits = [];
   bool _searching = false;
   Consumable? _selected;
@@ -60,7 +56,6 @@ class _TheatreAddConsumableSheetState
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _searchCtrl.dispose();
     _qtyCtrl.dispose();
     _priceCtrl.dispose();
@@ -82,33 +77,30 @@ class _TheatreAddConsumableSheetState
     }
   }
 
-  void _onSearchChanged(String q) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () async {
-      final trimmed = q.trim();
-      if (trimmed.isEmpty) {
-        if (mounted) setState(() => _hits = []);
-        return;
-      }
-      setState(() => _searching = true);
-      try {
-        final api = ref.read(storeConsumableApiServiceProvider);
-        final res = await api.listConsumables(
-          StoreConsumableListParams(search: trimmed, pageSize: 20),
-        );
-        if (!mounted) return;
-        setState(() {
-          _hits = res.items;
-          _searching = false;
-        });
-      } catch (_) {
-        if (!mounted) return;
-        setState(() {
-          _hits = [];
-          _searching = false;
-        });
-      }
-    });
+  Future<void> _onSearchChanged(String q) async {
+    final trimmed = q.trim();
+    if (trimmed.isEmpty) {
+      if (mounted) setState(() => _hits = []);
+      return;
+    }
+    setState(() => _searching = true);
+    try {
+      final api = ref.read(storeConsumableApiServiceProvider);
+      final res = await api.listConsumables(
+        StoreConsumableListParams(search: trimmed, pageSize: 20),
+      );
+      if (!mounted) return;
+      setState(() {
+        _hits = res.items;
+        _searching = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _hits = [];
+        _searching = false;
+      });
+    }
   }
 
   Future<void> _submit() async {

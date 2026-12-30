@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,8 +58,6 @@ class _PurchaseItemSalesScreenState
     extends ConsumerState<PurchaseItemSalesScreen> {
   final PurchasesApiService _purchasesService = PurchasesApiService();
   final TextEditingController _searchController = TextEditingController();
-  Timer? _searchDebounce;
-
   List<PurchasesLocation> _locations = [];
   PurchasesLocation? _selectedLocation;
   bool _loadingLocations = true;
@@ -93,7 +89,6 @@ class _PurchaseItemSalesScreenState
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -234,8 +229,7 @@ class _PurchaseItemSalesScreenState
   }
 
   void _onSearchChanged(String value) {
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 350), _loadItems);
+    _loadItems();
   }
 
   void _onLocationChanged(PurchasesLocation? location) {
@@ -506,7 +500,7 @@ class _PurchaseItemSalesScreenState
             hintText: 'Search items...',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: SearchFieldBusySuffix(
-              busy: (_searchDebounce?.isActive ?? false) || _loadingItems,
+              busy: _loadingItems,
               hasText: _searchController.text.isNotEmpty,
             ),
             filled: true,

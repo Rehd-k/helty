@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:helty/src/paitients/patient_model.dart';
 import 'package:helty/src/paitients/patient_service.dart';
@@ -21,42 +19,37 @@ class CmacPatientPickerField extends StatefulWidget {
 class _CmacPatientPickerFieldState extends State<CmacPatientPickerField> {
   final _controller = TextEditingController();
   final _service = PatientService();
-  Timer? _debounce;
   List<Patient> _hits = [];
   bool _loading = false;
   String? _selectedLabel;
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
-  void _onChanged(String q) {
-    _debounce?.cancel();
+  Future<void> _onChanged(String q) async {
     if (q.trim().length < 2) {
       setState(() => _hits = []);
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 400), () async {
-      setState(() => _loading = true);
-      try {
-        final list = await _service.fetchPatients(
-          query: q.trim(),
-          take: 15,
-          skip: 0,
-          isAscending: true,
-        );
-        if (!mounted) return;
-        setState(() {
-          _hits = list;
-          _loading = false;
-        });
-      } catch (_) {
-        if (mounted) setState(() => _loading = false);
-      }
-    });
+    setState(() => _loading = true);
+    try {
+      final list = await _service.fetchPatients(
+        query: q.trim(),
+        take: 15,
+        skip: 0,
+        isAscending: true,
+      );
+      if (!mounted) return;
+      setState(() {
+        _hits = list;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override

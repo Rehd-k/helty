@@ -27,8 +27,6 @@ class StaffChatShellState {
 class StaffChatShellNotifier extends Notifier<StaffChatShellState> {
   StreamSubscription<Map<String, dynamic>>? _socketSub;
   String? _activeConversationId;
-  Timer? _refreshDebounce;
-
   @override
   StaffChatShellState build() {
     ref.listen(internalChatSocketProvider, (_, _) {
@@ -36,7 +34,6 @@ class StaffChatShellNotifier extends Notifier<StaffChatShellState> {
     });
     ref.onDispose(() {
       _socketSub?.cancel();
-      _refreshDebounce?.cancel();
     });
     Future.microtask(refresh);
     _bindSocket();
@@ -66,13 +63,6 @@ class StaffChatShellNotifier extends Notifier<StaffChatShellState> {
     } catch (_) {
       state = state.copyWith(loading: false);
     }
-  }
-
-  void refreshDebounced({Duration delay = const Duration(milliseconds: 900)}) {
-    _refreshDebounce?.cancel();
-    _refreshDebounce = Timer(delay, () {
-      unawaited(refresh());
-    });
   }
 
   void _onIncomingMessage(dynamic data) {
@@ -117,7 +107,7 @@ class StaffChatShellNotifier extends Notifier<StaffChatShellState> {
       );
     }
 
-    refreshDebounced();
+    unawaited(refresh());
   }
 
   String _notificationTitle(

@@ -1,7 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:helty/src/core/responsive.dart';
-import 'package:helty/src/core/utils/request_debouncer.dart';
 import 'package:helty/src/core/widgets/search_field_busy_suffix.dart';
 import 'package:helty/src/core/utils/patient_display_name.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1322,19 +1321,15 @@ class _SearchField<T> extends StatefulWidget {
 }
 
 class _SearchFieldState<T> extends State<_SearchField<T>> {
-  final RequestDebouncer _debouncer = RequestDebouncer();
   final TextEditingController _controller = TextEditingController();
-  bool _pending = false;
 
   @override
   void dispose() {
-    _debouncer.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   void _run(String value) {
-    setState(() => _pending = false);
     widget.onSearch(value);
   }
 
@@ -1349,24 +1344,17 @@ class _SearchFieldState<T> extends State<_SearchField<T>> {
             hintText: widget.hint,
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: SearchFieldBusySuffix(
-              busy: _pending || widget.searching,
+              busy: widget.searching,
               hasText: _controller.text.isNotEmpty,
               onClear: () {
-                _debouncer.cancel();
                 _controller.clear();
                 _run('');
               },
             ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          onChanged: (v) {
-            setState(() => _pending = true);
-            _debouncer.schedule(() {
-              if (!mounted) return;
-              _run(v);
-            });
-          },
-          onSubmitted: (v) => _debouncer.flush(() => _run(v)),
+          onChanged: _run,
+          onSubmitted: _run,
           textInputAction: TextInputAction.search,
         ),
         if (widget.suggestions.isNotEmpty) ...[

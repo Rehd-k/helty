@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:helty/src/billings/widgets/catalog_sales_widgets.dart';
 import 'package:helty/src/core/extensions/number.extention.dart';
@@ -64,8 +62,6 @@ class _PurchasesConsumableBillingPanelState
   final Set<String> _loadingStockIds = {};
   bool _loadingSearch = false;
   int _page = 1;
-  Timer? _debounce;
-
   PurchaseItem? _selectedItem;
   int _selectedStock = 0;
   int _quantity = 1;
@@ -98,7 +94,6 @@ class _PurchasesConsumableBillingPanelState
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _searchCtrl.dispose();
     _priceCtrl.dispose();
     super.dispose();
@@ -375,11 +370,8 @@ class _PurchasesConsumableBillingPanelState
                 : null,
           ),
           onChanged: (_) {
-            _debounce?.cancel();
-            _debounce = Timer(const Duration(milliseconds: 300), () {
-              _page = 1;
-              _runSearch(page: 1, append: false);
-            });
+            _page = 1;
+            _runSearch(page: 1, append: false);
           },
         ),
         const SizedBox(height: 6),

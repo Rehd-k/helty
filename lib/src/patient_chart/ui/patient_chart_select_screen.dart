@@ -7,7 +7,7 @@ import '../../paitients/patient_model.dart';
 import '../../paitients/patient_service.dart';
 import '../../core/errors/user_facing_error.dart';
 import '../../core/utils/patient_display_name.dart';
-import '../../core/utils/request_debouncer.dart';
+import '../../core/utils/search_request_gate.dart';
 import '../../core/widgets/patient_avatar.dart';
 import '../../widgets/filter.patients.dart';
 import '../../widgets/empty.widget.dart';

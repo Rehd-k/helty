@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helty/app_router.gr.dart';
 import 'package:helty/src/core/errors/user_facing_error.dart';
 import 'package:helty/src/core/responsive.dart';
-import 'package:helty/src/core/utils/request_debouncer.dart';
 import 'package:helty/src/motion/motion.dart';
 import 'package:helty/src/doctor/walk_in/walk_in_queue_metrics.dart';
 import 'package:helty/src/doctor/walk_in/widgets/walk_in_filter_bar.dart';
@@ -49,8 +48,6 @@ class _DoctorWalkInQueueScreenState
   final _departmentService = DepartmentService();
   final _queueKey = GlobalKey();
   final _searchCtrl = TextEditingController();
-  final RequestDebouncer _searchDebouncer = RequestDebouncer();
-  bool _searchPending = false;
 
   List<WaitingPatientModel> _patients = [];
   List<ConsultingRoomModel> _consultingRooms = [];
@@ -84,7 +81,6 @@ class _DoctorWalkInQueueScreenState
 
   @override
   void dispose() {
-    _searchDebouncer.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -223,36 +219,20 @@ class _DoctorWalkInQueueScreenState
   }
 
   void _onSearchChanged(String _) {
-    setState(() => _searchPending = true);
-    _searchDebouncer.schedule(() {
-      if (!mounted) return;
-      final q = _searchCtrl.text.trim();
-      setState(() {
-        _searchPending = false;
-        _searchQuery = q;
-      });
-      _loadPatients(reset: true);
-    });
+    if (!mounted) return;
+    setState(() => _searchQuery = _searchCtrl.text.trim());
+    _loadPatients(reset: true);
   }
 
   void _onSearchSubmitted(String _) {
-    _searchDebouncer.flush(() {
-      if (!mounted) return;
-      setState(() {
-        _searchPending = false;
-        _searchQuery = _searchCtrl.text.trim();
-      });
-      _loadPatients(reset: true);
-    });
+    if (!mounted) return;
+    setState(() => _searchQuery = _searchCtrl.text.trim());
+    _loadPatients(reset: true);
   }
 
   void _clearSearch() {
-    _searchDebouncer.cancel();
     _searchCtrl.clear();
-    setState(() {
-      _searchPending = false;
-      _searchQuery = '';
-    });
+    setState(() => _searchQuery = '');
     _loadPatients(reset: true);
   }
 
@@ -670,7 +650,7 @@ class _DoctorWalkInQueueScreenState
           );
           final filters = WalkInFilterBar(
             searchController: _searchCtrl,
-            searchBusy: _searchPending || _loading,
+            searchBusy: _loading,
             onSearchChanged: _onSearchChanged,
             onSearchSubmitted: _onSearchSubmitted,
             onSearchCleared: _clearSearch,
