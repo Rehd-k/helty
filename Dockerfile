@@ -49,6 +49,7 @@ ARG ORG_EMAILS=orthoconsult365@gmail.com
 ARG ORG_WEBSITE=https://orthoconsult365.com
 ARG ORG_LOGO=assets/logo.png
 ARG API_BASE_URL=https://orthoconsult-api.imsh.ng;
+ARG APP_PRODUCT=hospital
 ARG ORG_TAGLINES=OrthoConsult365 Specialist Hospital is a leading provider of orthopedic services in Uyo, Nigeria. We offer a wide range of services including orthopedic surgery, physical therapy, and rehabilitation.
 
 RUN printf '%s\n' \
